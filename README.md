@@ -1,1 +1,71 @@
-# E-Comerce-premium
+# CartFlow
+
+A direct-to-consumer store for well-made everyday objects. MERN, TypeScript end to end, built as a sellable commercial product.
+
+The law of this repository is [`CLAUDE.md`](./CLAUDE.md). The staged build order is [`docs/PLAN.md`](./docs/PLAN.md). Read both before contributing.
+
+## Stack
+
+- **Web** (`apps/web`): Vite 6 · React 19 · TypeScript strict · React Router 7 · TanStack Query · Tailwind v4 · Motion · React Three Fiber (lazy)
+- **API** (`apps/api`): Node 22 (ESM) · Express 5 · Mongoose 8 (MongoDB 7 replica set) · Redis 7 + BullMQ · Zod · Pino · Stripe
+- **Shared**: `packages/contracts` (Zod schemas + types, imported by both apps) · `packages/config` (cross-app constants)
+- **Tooling**: pnpm workspaces · Vitest · Playwright · ESLint (flat) + Prettier · Husky + lint-staged · Docker Compose · GitHub Actions
+
+## Prerequisites
+
+- **Node 22 LTS or newer** (`node --version`)
+- **pnpm 11+** — `npm i -g pnpm` or `corepack enable`
+- **Docker + Docker Compose** — for MongoDB, Redis, and Mailpit
+
+## Getting started (from a fresh clone)
+
+```bash
+pnpm install            # install the whole workspace
+cp .env.example .env     # then edit values as needed
+docker compose up -d     # MongoDB (replica set), Redis, Mailpit
+pnpm verify              # typecheck → lint → test → build, across all packages
+```
+
+That is the entire setup path — no manual steps. If `pnpm verify` is green, the foundation is healthy.
+
+### Everyday commands
+
+| Command                       | What it does                                                    |
+| ----------------------------- | --------------------------------------------------------------- |
+| `pnpm dev`                    | Run every app's dev server in parallel                          |
+| `pnpm verify`                 | `typecheck && lint && test && build` — the gate for every stage |
+| `pnpm typecheck`              | TypeScript, all packages                                        |
+| `pnpm lint` / `pnpm lint:fix` | ESLint across the repo                                          |
+| `pnpm test`                   | Vitest, all packages                                            |
+| `pnpm build`                  | Build all packages (topological order)                          |
+| `pnpm format`                 | Prettier write                                                  |
+
+### Local services
+
+| Service | URL / port            | Notes                            |
+| ------- | --------------------- | -------------------------------- |
+| MongoDB | `localhost:27017`     | Replica set `rs0` (transactions) |
+| Redis   | `localhost:6379`      | Cache · rate limit · BullMQ      |
+| Mailpit | http://localhost:8025 | Captured dev mail (SMTP `:1025`) |
+
+## Repository layout
+
+```
+cartflow/
+├── apps/
+│   ├── api/            # Express 5 API (Stage 6+)
+│   └── web/            # React 19 web client (Stage 1+)
+├── packages/
+│   ├── contracts/      # Zod schemas + inferred types (the wire contract)
+│   └── config/         # cross-app constants
+├── docs/
+│   ├── PLAN.md         # staged build order
+│   ├── MOTION.md       # motion & depth spec
+│   └── design/         # design system brief
+├── docker-compose.yml  # Mongo · Redis · Mailpit
+└── CLAUDE.md           # the engineering constitution (law)
+```
+
+## Build order
+
+Development proceeds one stage at a time per [`docs/PLAN.md`](./docs/PLAN.md). The current foundation is **Stage 0** — an empty, verifiable monorepo. Domain features (catalog, cart, checkout, orders, account, admin) are built API-first from Stage 8 on.
