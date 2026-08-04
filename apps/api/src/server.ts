@@ -1,0 +1,76 @@
+/**
+ * Server lifecycle.
+ *
+ * Owns everything `buildApp` deliberately does not: connecting Mongo, running
+ * migrations, opening Redis and the BullMQ worker, binding the port, and shutting all
+ * of it down cleanly on a signal. `index.ts` calls `startServer`; tests never do —
+ * they use `buildApp` with in-memory doubles.
+ */
+import { createServer, type Server } from 'node:http';
+import mongoose from 'mongoose';
+import type { Queue, Worker } from 'bullmq';
+import { env } from './config/env.js';
+import { logger } from './lib/logger.js';
+import { createRedis, createBullConnection } from './lib/redis.js';
+import { connectMongo, disconnectMongo } from './lib/mongoose.js';
+import { buildApp } from './app.js';
+import { createHealthQueue, createHealthWorker } from './queue/health-queue.js';
+import { runMigrations } from '../migrations/runner.js';
+import { migrations } from '../migrations/index.js';
+
+export interface RunningServer {
+  server: Server;
+  stop: () => Promise<void>;
+}
+
+export async function startServer(): Promise<RunningServer> {
+  // 1. Database, then migrations — the app must not serve on an unmigrated schema.
+  await connectMongo();
+  const db = mongoose.connection.db;
+  if (db) {
+    const ran = await runMigrations(db, migrations, logger);
+    logger.info({ applied: ran.length }, 'migrations checked');
+  }
+
+  // 2. Redis (app + BullMQ connections are separate; workers need a blocking one).
+  const redis = createRedis();
+  await redis.connect();
+  const queueConnection = createBullConnection();
+  const workerConnection = createBullConnection();
+  const healthQueue: Queue = createHealthQueue(queueConnection);
+  const healthWorker: Worker = createHealthWorker(workerConnection);
+
+  // 3. HTTP.
+  const app = buildApp({ redis });
+  const server = createServer(app);
+  await new Promise<void>((resolve) => server.listen(env.API_PORT, resolve));
+  logger.info({ port: env.API_PORT, env: env.NODE_ENV }, 'api listening');
+
+  let stopping = false;
+  const stop = async (): Promise<void> => {
+    if (stopping) return;
+    stopping = true;
+    logger.info('shutting down');
+    await new Promise<void>((resolve, reject) =>
+      server.close((err) => (err ? reject(err) : resolve())),
+    );
+    await healthWorker.close();
+    await healthQueue.close();
+    await Promise.all([redis.quit(), queueConnection.quit(), workerConnection.quit()]);
+    await disconnectMongo();
+    logger.info('shutdown complete');
+  };
+
+  for (const signal of ['SIGTERM', 'SIGINT'] as const) {
+    process.once(signal, () => {
+      stop()
+        .then(() => process.exit(0))
+        .catch((err) => {
+          logger.error({ err }, 'error during shutdown');
+          process.exit(1);
+        });
+    });
+  }
+
+  return { server, stop };
+}

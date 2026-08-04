@@ -5,3 +5,10 @@ packages:
 # Allow only these dependencies to run install scripts (pnpm build allowlist).
 onlyBuiltDependencies:
   - esbuild
+
+# Deliberately skipped build scripts, acknowledged so install stays green:
+#   mongodb-memory-server — downloads its mongod binary lazily on first use, not here.
+#   msgpackr-extract      — optional native accel for BullMQ; the pure-JS path is used.
+ignoredBuiltDependencies:
+  - mongodb-memory-server
+  - msgpackr-extract

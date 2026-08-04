@@ -1,0 +1,83 @@
+/**
+ * Express application assembly.
+ *
+ * `buildApp` wires middleware and routes but never calls `listen` — so tests can
+ * drive it in-process with Supertest, and `server.ts` owns the network and lifecycle.
+ * Dependencies (Redis) are injected, keeping the app testable with in-memory doubles.
+ *
+ * Middleware order is deliberate: correlation first (so every later log is bound to a
+ * request id), then security, then body parsing, then routes, and finally the single
+ * terminal error handler.
+ */
+import express, { type Express, Router } from 'express';
+import helmet from 'helmet';
+import cors, { type CorsOptions } from 'cors';
+import type { Redis } from 'ioredis';
+import { env } from './config/env.js';
+import { requestContext } from './middleware/request-context.js';
+import { createRateLimiter } from './middleware/rate-limit.js';
+import { errorHandler, notFound } from './middleware/error-handler.js';
+import { healthRoutes } from './modules/health/health.routes.js';
+import { AppError } from './lib/app-error.js';
+
+export interface AppDeps {
+  /** Redis client — required for the readiness probe (and idempotency, from Stage 7). */
+  redis: Redis;
+}
+
+/** CORS restricted to the explicit allowlist. Same-origin/server calls (no Origin) pass. */
+function corsOptions(): CorsOptions {
+  const allowlist = new Set(env.CORS_ORIGINS);
+  return {
+    origin(origin, callback) {
+      if (!origin || allowlist.has(origin)) {
+        callback(null, true);
+        return;
+      }
+      callback(new AppError('FORBIDDEN', 'This origin is not allowed.'));
+    },
+    credentials: true,
+  };
+}
+
+export function buildApp(deps: AppDeps): Express {
+  const app = express();
+
+  // Behind a proxy/load balancer in production; trust it so req.ip is the client.
+  app.set('trust proxy', 1);
+  app.disable('x-powered-by');
+
+  // 1. Correlation + request logging.
+  app.use(requestContext);
+
+  // 2. Security headers, CORS allowlist, body size cap (Article IX).
+  app.use(helmet());
+  app.use(cors(corsOptions()));
+  app.use(express.json({ limit: env.BODY_LIMIT }));
+
+  // 3. Health probes — mounted before rate limiting so they are never throttled.
+  app.use(healthRoutes({ redis: deps.redis }));
+
+  // 4. Baseline rate limit for all application traffic. A shared Redis store is used
+  //    everywhere except the test environment, which uses an in-process store to stay
+  //    independent of a live Redis. Stricter per-route limits (auth, checkout, search)
+  //    are layered on in their stages.
+  const rateLimitRedis = env.NODE_ENV === 'test' ? undefined : deps.redis;
+  app.use(
+    createRateLimiter({
+      windowMs: 15 * 60 * 1_000,
+      limit: 300,
+      redis: rateLimitRedis,
+      prefix: 'rl:g:',
+    }),
+  );
+
+  // 5. Application routes. Domains mount under /api in their stages.
+  app.use('/api', Router());
+
+  // 6. Fallthrough 404, then the one terminal error handler.
+  app.use(notFound);
+  app.use(errorHandler);
+
+  return app;
+}

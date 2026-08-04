@@ -17,5 +17,10 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
+    // Set a valid environment before any module that parses it at import time.
+    setupFiles: ['./test/setup.ts'],
+    // The in-memory Mongo replica set needs headroom to spin up on a cold cache.
+    testTimeout: 30_000,
+    hookTimeout: 60_000,
   },
 });

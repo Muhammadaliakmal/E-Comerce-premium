@@ -48,6 +48,22 @@ That is the entire setup path — no manual steps. If `pnpm verify` is green, th
 | Redis   | `localhost:6379`      | Cache · rate limit · BullMQ      |
 | Mailpit | http://localhost:8025 | Captured dev mail (SMTP `:1025`) |
 
+### API (Stage 6 — foundation)
+
+The Express spine is up. It boots only on a valid environment (parsed by Zod), and
+serves two probes:
+
+| Endpoint  | Purpose   | Response                                                  |
+| --------- | --------- | --------------------------------------------------------- |
+| `/health` | Liveness  | `200` while the process is up; never touches dependencies |
+| `/ready`  | Readiness | `200` when Mongo **and** Redis are reachable, else `503`  |
+
+Run pending database migrations (idempotent) from the API workspace:
+
+```bash
+pnpm --filter @cartflow/api migrate
+```
+
 ## Repository layout
 
 ```
@@ -68,4 +84,4 @@ cartflow/
 
 ## Build order
 
-Development proceeds one stage at a time per [`docs/PLAN.md`](./docs/PLAN.md). The current foundation is **Stage 0** — an empty, verifiable monorepo. Domain features (catalog, cart, checkout, orders, account, admin) are built API-first from Stage 8 on.
+Development proceeds one stage at a time per [`docs/PLAN.md`](./docs/PLAN.md). The API spine (**Stage 6** — config, error handling, logging, security, Mongo/Redis, idempotency, BullMQ, migrations, health probes) is in place. Domain features (catalog, cart, checkout, orders, account, admin) are built API-first from Stage 8 on.
