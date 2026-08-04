@@ -7,5 +7,6 @@
  * index and backfill migrations.
  */
 import type { Migration } from './types.js';
+import catalogIndexes from './0001-catalog-indexes.js';
 
-export const migrations: Migration[] = [];
+export const migrations: Migration[] = [catalogIndexes];
