@@ -23,6 +23,8 @@ import { errorHandler, notFound } from './middleware/error-handler.js';
 import { healthRoutes } from './modules/health/health.routes.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
 import { createAuthService } from './modules/auth/auth.service.js';
+import { catalogRoutes } from './modules/catalog/catalog.routes.js';
+import { createCatalogService } from './modules/catalog/catalog.service.js';
 import { noopMailer } from './modules/auth/mailer.js';
 import type { AuthMailer } from './modules/auth/mailer.js';
 import { AppError } from './lib/app-error.js';
@@ -89,6 +91,9 @@ export function buildApp(deps: AppDeps): Express {
   // 6. Application routes.
   const authService = createAuthService({ mailer: deps.mailer ?? noopMailer });
   app.use('/api/auth', authRoutes({ service: authService, redis: rateLimitRedis }));
+
+  const catalogService = createCatalogService();
+  app.use('/api/catalog', catalogRoutes({ service: catalogService, redis: rateLimitRedis }));
 
   // 7. Fallthrough 404, then the one terminal error handler.
   app.use(notFound);

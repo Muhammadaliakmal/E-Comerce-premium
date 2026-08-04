@@ -144,3 +144,125 @@ export type SessionList = z.infer<typeof sessionListSchema>;
 
 export const sessionIdParamSchema = z.object({ id: z.string().min(1) });
 export type SessionIdParam = z.infer<typeof sessionIdParamSchema>;
+
+// ---------------------------------------------------------------------------
+// Catalog (Stage 8). Product, variant, category, media, and the faceted list.
+// ---------------------------------------------------------------------------
+
+/** One responsive image with its derivative sources. `jpeg` is the guaranteed baseline. */
+export const mediaSchema = z.object({
+  id: z.string(),
+  alt: z.string(),
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+  sources: z.object({
+    avif: z.string().nullable(),
+    webp: z.string().nullable(),
+    jpeg: z.string(),
+  }),
+});
+export type Media = z.infer<typeof mediaSchema>;
+
+export const categorySchema = z.object({
+  id: z.string(),
+  slug: z.string(),
+  name: z.string(),
+  description: z.string().nullable(),
+});
+export type Category = z.infer<typeof categorySchema>;
+
+/** A buyable variant — a finish and optional size. Money is integer minor units. */
+export const variantSchema = z.object({
+  id: z.string(),
+  sku: z.string(),
+  finish: z.string(),
+  size: z.string().nullable(),
+  priceMinor: z.number().int().nonnegative(),
+  wasPriceMinor: z.number().int().nonnegative().nullable(),
+  available: z.boolean(),
+});
+export type Variant = z.infer<typeof variantSchema>;
+
+/** The card-sized product shape returned by the grid. */
+export const productSummarySchema = z.object({
+  id: z.string(),
+  slug: z.string(),
+  name: z.string(),
+  kicker: z.string().nullable(),
+  priceMinor: z.number().int().nonnegative(),
+  wasPriceMinor: z.number().int().nonnegative().nullable(),
+  currency: z.string(),
+  badge: z.string().nullable(),
+  category: z.object({ slug: z.string(), name: z.string() }),
+  finishes: z.array(z.string()),
+  available: z.boolean(),
+  image: mediaSchema.nullable(),
+});
+export type ProductSummary = z.infer<typeof productSummarySchema>;
+
+/** The full product detail shape for the product page. */
+export const productDetailSchema = productSummarySchema.extend({
+  description: z.string(),
+  media: z.array(mediaSchema),
+  variants: z.array(variantSchema),
+  specs: z.array(z.object({ label: z.string(), value: z.string() })),
+});
+export type ProductDetail = z.infer<typeof productDetailSchema>;
+
+/** One facet value with its count, ready to render as a filter chip. */
+export const facetBucketSchema = z.object({
+  value: z.string(),
+  label: z.string(),
+  count: z.number().int().nonnegative(),
+});
+export type FacetBucket = z.infer<typeof facetBucketSchema>;
+
+export const catalogFacetsSchema = z.object({
+  categories: z.array(facetBucketSchema),
+  finishes: z.array(facetBucketSchema),
+  priceBands: z.array(facetBucketSchema),
+  availability: z.array(facetBucketSchema),
+});
+export type CatalogFacets = z.infer<typeof catalogFacetsSchema>;
+
+export const catalogSortSchema = z
+  .enum(['newest', 'price_asc', 'price_desc', 'name_asc'])
+  .default('newest');
+export type CatalogSort = z.infer<typeof catalogSortSchema>;
+
+/** Normalise a repeated/comma-joined query param into a trimmed string array. */
+const multiString = z.preprocess((value) => {
+  if (value === undefined || value === null || value === '') return [];
+  const parts = Array.isArray(value) ? value : [value];
+  return parts
+    .flatMap((part) => String(part).split(','))
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0);
+}, z.array(z.string()));
+
+/** The URL-driven catalog query: search, facets, sort, and cursor page. */
+export const catalogQuerySchema = z.object({
+  q: z.string().trim().max(120).optional(),
+  category: z.string().trim().optional(),
+  finish: multiString,
+  priceBand: multiString,
+  available: z
+    .enum(['true', 'false'])
+    .transform((v) => v === 'true')
+    .optional(),
+  sort: catalogSortSchema,
+  cursor: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(60).default(24),
+});
+export type CatalogQuery = z.infer<typeof catalogQuerySchema>;
+
+export const catalogListResponseSchema = z.object({
+  items: z.array(productSummarySchema),
+  nextCursor: z.string().nullable(),
+  facets: catalogFacetsSchema,
+  total: z.number().int().nonnegative(),
+});
+export type CatalogListResponse = z.infer<typeof catalogListResponseSchema>;
+
+export const productSlugParamSchema = z.object({ slug: z.string().min(1) });
+export type ProductSlugParam = z.infer<typeof productSlugParamSchema>;

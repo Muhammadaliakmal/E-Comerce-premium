@@ -22,6 +22,31 @@ export const PAGE_SIZE = {
 /** Reservation time-to-live before a BullMQ job releases held stock (Article VIII). */
 export const RESERVATION_TTL_SECONDS = 15 * 60; // 15 minutes
 
+/**
+ * Catalog price-band facets (Stage 8). A band matches `minMinor <= price < maxMinor`;
+ * a `null` upper bound is open-ended. These boundaries are a product decision — the
+ * plan names the facet but not the bands — so they live here as one versioned constant
+ * rather than scattered magic numbers. Adjust deliberately in a dedicated commit.
+ */
+export interface PriceBand {
+  /** Stable key used in the URL query and facet buckets. */
+  key: string;
+  /** Human label rendered on the filter chip. */
+  label: string;
+  /** Inclusive lower bound, minor units. */
+  minMinor: number;
+  /** Exclusive upper bound, minor units; `null` means open-ended. */
+  maxMinor: number | null;
+}
+
+export const PRICE_BANDS: readonly PriceBand[] = [
+  { key: 'under-25', label: 'Under $25', minMinor: 0, maxMinor: 2_500 },
+  { key: '25-50', label: '$25 to $50', minMinor: 2_500, maxMinor: 5_000 },
+  { key: '50-100', label: '$50 to $100', minMinor: 5_000, maxMinor: 10_000 },
+  { key: '100-200', label: '$100 to $200', minMinor: 10_000, maxMinor: 20_000 },
+  { key: '200-plus', label: '$200 and up', minMinor: 20_000, maxMinor: null },
+] as const;
+
 /** Access / refresh token lifetimes (Article IX). */
 export const TOKEN_TTL = {
   accessSeconds: 15 * 60, // 15m
