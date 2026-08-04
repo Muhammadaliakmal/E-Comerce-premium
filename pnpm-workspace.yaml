@@ -2,6 +2,18 @@ packages:
   - 'apps/*'
   - 'packages/*'
 
+# pnpm 10+ reads these run settings from here, not .npmrc.
+#   strictDepBuilds: false     — a skipped dependency build script is a warning, not a
+#                                fatal ERR_PNPM_IGNORED_BUILDS (the three below are
+#                                intentionally skipped).
+#   verifyDepsBeforeRun: false — do not auto-run `pnpm install` before every
+#                                `pnpm <script>`. The Husky hooks call pnpm; that
+#                                implicit install failed on the ignored builds and
+#                                rewrote this file with an approval scaffold. Freshness
+#                                is enforced explicitly by CI and `pnpm verify`.
+strictDepBuilds: false
+verifyDepsBeforeRun: false
+
 # Allow only these dependencies to run install scripts (pnpm build allowlist).
 onlyBuiltDependencies:
   - esbuild
