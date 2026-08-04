@@ -64,6 +64,27 @@ Run pending database migrations (idempotent) from the API workspace:
 pnpm --filter @cartflow/api migrate
 ```
 
+### Identity (Stage 7)
+
+`/api/auth` — argon2id passwords, 15-minute access JWT (Bearer) + 30-day rotating
+refresh cookie (httpOnly · Secure · SameSite=Strict), with refresh-reuse detection
+that burns the whole token family, progressive login lockout, session management, and
+per-resource authorisation enforced in the service layer.
+
+| Route                          | Purpose                                      |
+| ------------------------------ | -------------------------------------------- |
+| `POST /register` · `/login`    | Create an account / sign in                  |
+| `POST /refresh` · `/logout`    | Rotate the session / end it                  |
+| `POST /password/forgot`        | Request a reset (always 202, no enumeration) |
+| `POST /password/reset`         | Set a new password (revokes all sessions)    |
+| `POST /email/verify`           | Confirm an email address                     |
+| `GET /me`                      | The current user                             |
+| `GET`/`DELETE /sessions[/:id]` | List / revoke sessions                       |
+
+Email delivery is stubbed (a no-op mailer) until Stage 10 wires React Email + Resend;
+the auth **UI** (login/register/reset screens) is frontend work, also outside this
+backend pass.
+
 ## Repository layout
 
 ```

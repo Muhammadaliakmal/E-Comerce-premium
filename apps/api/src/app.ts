@@ -9,20 +9,29 @@
  * request id), then security, then body parsing, then routes, and finally the single
  * terminal error handler.
  */
-import express, { type Express, Router } from 'express';
+import express, { type Express } from 'express';
 import helmet from 'helmet';
 import cors, { type CorsOptions } from 'cors';
+import cookieParser from 'cookie-parser';
 import type { Redis } from 'ioredis';
 import { env } from './config/env.js';
 import { requestContext } from './middleware/request-context.js';
 import { createRateLimiter } from './middleware/rate-limit.js';
+import { guestIdentity } from './middleware/guest-identity.js';
+import { authenticate } from './middleware/authenticate.js';
 import { errorHandler, notFound } from './middleware/error-handler.js';
 import { healthRoutes } from './modules/health/health.routes.js';
+import { authRoutes } from './modules/auth/auth.routes.js';
+import { createAuthService } from './modules/auth/auth.service.js';
+import { noopMailer } from './modules/auth/mailer.js';
+import type { AuthMailer } from './modules/auth/mailer.js';
 import { AppError } from './lib/app-error.js';
 
 export interface AppDeps {
-  /** Redis client — required for the readiness probe (and idempotency, from Stage 7). */
+  /** Redis client — required for the readiness probe and shared rate-limit store. */
   redis: Redis;
+  /** Outbound auth mail. Defaults to a no-op until delivery lands in Stage 10. */
+  mailer?: AuthMailer;
 }
 
 /** CORS restricted to the explicit allowlist. Same-origin/server calls (no Origin) pass. */
@@ -50,10 +59,11 @@ export function buildApp(deps: AppDeps): Express {
   // 1. Correlation + request logging.
   app.use(requestContext);
 
-  // 2. Security headers, CORS allowlist, body size cap (Article IX).
+  // 2. Security headers, CORS allowlist, body size cap, cookie parsing (Article IX).
   app.use(helmet());
   app.use(cors(corsOptions()));
   app.use(express.json({ limit: env.BODY_LIMIT }));
+  app.use(cookieParser(env.JWT_REFRESH_SECRET));
 
   // 3. Health probes — mounted before rate limiting so they are never throttled.
   app.use(healthRoutes({ redis: deps.redis }));
@@ -72,10 +82,15 @@ export function buildApp(deps: AppDeps): Express {
     }),
   );
 
-  // 5. Application routes. Domains mount under /api in their stages.
-  app.use('/api', Router());
+  // 5. Guest identity, then a soft authentication pass so any route can read req.user.
+  app.use(guestIdentity);
+  app.use(authenticate.optional());
 
-  // 6. Fallthrough 404, then the one terminal error handler.
+  // 6. Application routes.
+  const authService = createAuthService({ mailer: deps.mailer ?? noopMailer });
+  app.use('/api/auth', authRoutes({ service: authService, redis: rateLimitRedis }));
+
+  // 7. Fallthrough 404, then the one terminal error handler.
   app.use(notFound);
   app.use(errorHandler);
 

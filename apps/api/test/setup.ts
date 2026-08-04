@@ -11,3 +11,6 @@ process.env.MONGO_URI ??= 'mongodb://localhost:27017/cartflow-test?replicaSet=rs
 process.env.REDIS_URL ??= 'redis://localhost:6379';
 process.env.CORS_ORIGINS ??= 'http://localhost:3000';
 process.env.LOG_LEVEL ??= 'silent';
+process.env.JWT_ACCESS_SECRET ??= 'test_access_secret_at_least_16_chars';
+process.env.JWT_REFRESH_SECRET ??= 'test_refresh_secret_at_least_16_chars';
+process.env.COOKIE_DOMAIN ??= 'localhost';

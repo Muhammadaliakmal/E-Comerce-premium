@@ -6,6 +6,7 @@
  * from here, never from the raw, untrusted `req.body`/`req.query`.
  */
 import 'express';
+import type { Role } from '@cartflow/contracts';
 
 declare global {
   namespace Express {
@@ -16,6 +17,14 @@ declare global {
         params?: unknown;
         query?: unknown;
       };
+      /** The authenticated principal, set by the `authenticate` middleware. */
+      user?: {
+        id: string;
+        role: Role;
+        email: string;
+      };
+      /** Stable guest identifier, set by the `guestIdentity` middleware. */
+      guestId?: string;
     }
   }
 }

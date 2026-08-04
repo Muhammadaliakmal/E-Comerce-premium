@@ -12,6 +12,7 @@ import RedisMock from 'ioredis-mock';
 import type { Redis } from 'ioredis';
 import type { Express } from 'express';
 import { buildApp } from '../../src/app.js';
+import type { AuthMailer } from '../../src/modules/auth/mailer.js';
 
 export interface TestContext {
   app: Express;
@@ -20,13 +21,17 @@ export interface TestContext {
   teardown: () => Promise<void>;
 }
 
+export interface TestContextOptions {
+  mailer?: AuthMailer;
+}
+
 /** Start Mongo + Redis doubles and build the app against them. */
-export async function createTestContext(): Promise<TestContext> {
+export async function createTestContext(options: TestContextOptions = {}): Promise<TestContext> {
   const mongo = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
   await mongoose.connect(mongo.getUri(), { dbName: 'cartflow-test' });
 
   const redis = new RedisMock() as unknown as Redis;
-  const app = buildApp({ redis });
+  const app = buildApp(options.mailer ? { redis, mailer: options.mailer } : { redis });
 
   const teardown = async (): Promise<void> => {
     await mongoose.disconnect();

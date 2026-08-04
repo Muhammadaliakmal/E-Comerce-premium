@@ -63,3 +63,84 @@ export const paginatedSchema = <T extends z.ZodTypeAny>(item: T) =>
     items: z.array(item),
     nextCursor: z.string().nullable(),
   });
+
+// ---------------------------------------------------------------------------
+// Identity (Stage 7). Shapes shared by the auth API and the web client.
+// ---------------------------------------------------------------------------
+
+/** Normalised email: trimmed and lower-cased before validation. */
+export const emailSchema = z.string().trim().toLowerCase().email('Enter a valid email address.');
+
+/**
+ * Password policy at the boundary. Deliberately length-based, not composition-based
+ * (length beats character-class rules). Hashing is argon2id, server-side only.
+ */
+export const passwordSchema = z
+  .string()
+  .min(8, 'Use at least 8 characters.')
+  .max(128, 'Use at most 128 characters.');
+
+export const roleSchema = z.enum(['customer', 'admin']);
+export type Role = z.infer<typeof roleSchema>;
+
+export const registerInputSchema = z.object({
+  email: emailSchema,
+  password: passwordSchema,
+  name: z.string().trim().min(1, 'Enter your name.').max(80),
+});
+export type RegisterInput = z.infer<typeof registerInputSchema>;
+
+export const loginInputSchema = z.object({
+  email: emailSchema,
+  // Not the policy schema: never reveal length rules on the login form.
+  password: z.string().min(1, 'Enter your password.').max(128),
+});
+export type LoginInput = z.infer<typeof loginInputSchema>;
+
+export const passwordResetRequestSchema = z.object({ email: emailSchema });
+export type PasswordResetRequest = z.infer<typeof passwordResetRequestSchema>;
+
+export const passwordResetSchema = z.object({
+  token: z.string().min(1),
+  password: passwordSchema,
+});
+export type PasswordReset = z.infer<typeof passwordResetSchema>;
+
+export const emailVerificationSchema = z.object({ token: z.string().min(1) });
+export type EmailVerification = z.infer<typeof emailVerificationSchema>;
+
+/** The user shape the client is allowed to see — never the hash or security fields. */
+export const publicUserSchema = z.object({
+  id: z.string(),
+  email: z.string(),
+  name: z.string(),
+  role: roleSchema,
+  emailVerified: z.boolean(),
+  createdAt: z.string(),
+});
+export type PublicUser = z.infer<typeof publicUserSchema>;
+
+/** Login/register/refresh response: the user plus a short-lived access token. */
+export const authResultSchema = z.object({
+  user: publicUserSchema,
+  accessToken: z.string(),
+});
+export type AuthResult = z.infer<typeof authResultSchema>;
+
+/** One authenticated session (a refresh-token family), for the session manager. */
+export const sessionSchema = z.object({
+  id: z.string(),
+  createdAt: z.string(),
+  lastUsedAt: z.string(),
+  userAgent: z.string().nullable(),
+  ip: z.string().nullable(),
+  /** True for the session making the request. */
+  current: z.boolean(),
+});
+export type Session = z.infer<typeof sessionSchema>;
+
+export const sessionListSchema = z.object({ sessions: z.array(sessionSchema) });
+export type SessionList = z.infer<typeof sessionListSchema>;
+
+export const sessionIdParamSchema = z.object({ id: z.string().min(1) });
+export type SessionIdParam = z.infer<typeof sessionIdParamSchema>;

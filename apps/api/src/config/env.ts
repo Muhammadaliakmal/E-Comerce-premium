@@ -35,6 +35,15 @@ const envSchema = z.object({
   /** Redis connection string — cache, rate limiting, idempotency, BullMQ. */
   REDIS_URL: z.string().min(1, 'REDIS_URL is required'),
 
+  /** Secret signing the short-lived access JWT (Article IX). */
+  JWT_ACCESS_SECRET: z.string().min(16, 'JWT_ACCESS_SECRET must be at least 16 characters'),
+
+  /** Secret for hashing refresh tokens and signing the guest cookie. */
+  JWT_REFRESH_SECRET: z.string().min(16, 'JWT_REFRESH_SECRET must be at least 16 characters'),
+
+  /** Domain the auth cookies are scoped to. */
+  COOKIE_DOMAIN: z.string().min(1).default('localhost'),
+
   /** Explicit CORS allowlist. No wildcard in any environment. */
   CORS_ORIGINS: originList,
 

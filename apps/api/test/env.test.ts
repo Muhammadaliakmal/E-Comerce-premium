@@ -9,6 +9,8 @@ const base = {
   MONGO_URI: 'mongodb://localhost:27017/cartflow',
   REDIS_URL: 'redis://localhost:6379',
   CORS_ORIGINS: 'http://localhost:3000,http://localhost:5173',
+  JWT_ACCESS_SECRET: 'a_sufficiently_long_access_secret',
+  JWT_REFRESH_SECRET: 'a_sufficiently_long_refresh_secret',
 };
 
 describe('parseEnv', () => {

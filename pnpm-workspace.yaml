@@ -7,8 +7,10 @@ onlyBuiltDependencies:
   - esbuild
 
 # Deliberately skipped build scripts, acknowledged so install stays green:
+#   argon2                — ships a prebuilt binary that loads without the build step.
 #   mongodb-memory-server — downloads its mongod binary lazily on first use, not here.
 #   msgpackr-extract      — optional native accel for BullMQ; the pure-JS path is used.
 ignoredBuiltDependencies:
+  - argon2
   - mongodb-memory-server
   - msgpackr-extract
