@@ -10,7 +10,8 @@
     "test": "vitest run",
     "dev": "node --watch --experimental-strip-types src/index.ts",
     "start": "node dist/src/index.js",
-    "migrate": "node --experimental-strip-types migrations/run.ts"
+    "migrate": "node --experimental-strip-types migrations/run.ts",
+    "seed": "node --experimental-strip-types src/seed/run.ts"
   },
   "dependencies": {
     "@cartflow/config": "workspace:*",
