@@ -1,5 +1,6 @@
 packages:
-  - 'apps/*'
+  - 'frontend'
+  - 'backend'
   - 'packages/*'
 
 # pnpm 10+ reads these run settings from here, not .npmrc.
