@@ -284,10 +284,10 @@ body {
 }
 @keyframes cf-sheet {
   from {
-    transform: translateY(102%);
+    transform: translateY(102%) rotateX(8deg);
   }
   to {
-    transform: translateY(0);
+    transform: translateY(0) rotateX(0);
   }
 }
 @keyframes cf-toast {

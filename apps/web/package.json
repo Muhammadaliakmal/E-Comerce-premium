@@ -14,6 +14,7 @@
     "@cartflow/config": "workspace:*",
     "@cartflow/contracts": "workspace:*",
     "lucide-react": "^0.400.0",
+    "motion": "^11.18.2",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },

@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './app.css';
 import { ThemeProvider } from './app/theme/ThemeProvider.tsx';
+import { MotionProvider } from './motion/MotionProvider.tsx';
 import { ToastProvider } from './ui/Toast.tsx';
 import { App } from './App.tsx';
 
@@ -13,9 +14,11 @@ if (!rootElement) {
 createRoot(rootElement).render(
   <StrictMode>
     <ThemeProvider>
-      <ToastProvider>
-        <App />
-      </ToastProvider>
+      <MotionProvider>
+        <ToastProvider>
+          <App />
+        </ToastProvider>
+      </MotionProvider>
     </ThemeProvider>
   </StrictMode>,
 );

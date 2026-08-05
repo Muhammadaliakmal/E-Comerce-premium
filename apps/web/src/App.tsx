@@ -6,6 +6,7 @@
 import { useTheme } from './app/theme/ThemeProvider.tsx';
 import { TokensPage } from './routes/dev/TokensPage.tsx';
 import { PrimitivesPage } from './routes/dev/PrimitivesPage.tsx';
+import { MotionPage } from './routes/dev/MotionPage.tsx';
 
 function Home(): React.JSX.Element {
   const { theme, toggleTheme } = useTheme();
@@ -79,5 +80,6 @@ export function App(): React.JSX.Element {
   const path = typeof window !== 'undefined' ? window.location.pathname : '/';
   if (path.startsWith('/dev/tokens')) return <TokensPage />;
   if (path.startsWith('/dev/primitives')) return <PrimitivesPage />;
+  if (path.startsWith('/dev/motion')) return <MotionPage />;
   return <Home />;
 }
