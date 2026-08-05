@@ -17,6 +17,7 @@ verifyDepsBeforeRun: false
 # Allow only these dependencies to run install scripts (pnpm build allowlist).
 onlyBuiltDependencies:
   - esbuild
+  - sharp
 
 # Deliberately skipped build scripts, acknowledged so install stays green:
 #   argon2                — ships a prebuilt binary that loads without the build step.

@@ -224,5 +224,24 @@ function emptyFacets(): FacetCounts {
   return { categories: [], finishes: [], priceBands: [], availability: [], total: [] };
 }
 
+// ---- Media (image pipeline) -----------------------------------------------
+
+export function findMediaById(id: string): Promise<MediaDoc | null> {
+  if (!Types.ObjectId.isValid(id)) return Promise.resolve(null);
+  return Media.findById(id).lean<MediaDoc>().exec();
+}
+
+/** Store the derived source URLs and the true pixel dimensions on a media row. */
+export async function updateMediaDerivatives(
+  id: string,
+  sources: MediaDoc['sources'],
+  dimensions: { width: number; height: number },
+): Promise<void> {
+  await Media.updateOne(
+    { _id: id },
+    { $set: { sources, width: dimensions.width, height: dimensions.height } },
+  ).exec();
+}
+
 // Re-export the model handles so callers (seed, image job) import from one place.
 export { Category, Media, Product, Variant };

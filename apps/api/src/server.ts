@@ -9,12 +9,14 @@
 import { createServer, type Server } from 'node:http';
 import mongoose from 'mongoose';
 import type { Queue, Worker } from 'bullmq';
-import { env } from './config/env.js';
+import { env, s3Config } from './config/env.js';
 import { logger } from './lib/logger.js';
 import { createRedis, createBullConnection } from './lib/redis.js';
 import { connectMongo, disconnectMongo } from './lib/mongoose.js';
+import { createS3ObjectStore } from './lib/object-store.js';
 import { buildApp } from './app.js';
 import { createHealthQueue, createHealthWorker } from './queue/health-queue.js';
+import { createImageQueue, createImageWorker } from './queue/image-queue.js';
 import { runMigrations } from '../migrations/runner.js';
 import { migrations } from '../migrations/index.js';
 
@@ -40,6 +42,20 @@ export async function startServer(): Promise<RunningServer> {
   const healthQueue: Queue = createHealthQueue(queueConnection);
   const healthWorker: Worker = createHealthWorker(workerConnection);
 
+  // Image derivative worker — only when media storage is configured. Without it the
+  // API still serves the catalogue (media keep their JPEG baseline).
+  const storage = s3Config();
+  let imageQueue: Queue | undefined;
+  let imageWorker: Worker | undefined;
+  if (storage) {
+    const store = createS3ObjectStore(storage);
+    imageQueue = createImageQueue(queueConnection);
+    imageWorker = createImageWorker(workerConnection, { store });
+    logger.info({ bucket: storage.bucket }, 'image derivative worker started');
+  } else {
+    logger.warn('S3 not configured; image derivative worker is disabled');
+  }
+
   // 3. HTTP.
   const app = buildApp({ redis });
   const server = createServer(app);
@@ -56,6 +72,8 @@ export async function startServer(): Promise<RunningServer> {
     );
     await healthWorker.close();
     await healthQueue.close();
+    if (imageWorker) await imageWorker.close();
+    if (imageQueue) await imageQueue.close();
     await Promise.all([redis.quit(), queueConnection.quit(), workerConnection.quit()]);
     await disconnectMongo();
     logger.info('shutdown complete');

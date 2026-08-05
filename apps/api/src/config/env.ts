@@ -52,6 +52,24 @@ const envSchema = z.object({
 
   /** Pino log level. */
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+
+  // ---- Media storage (S3-compatible) --------------------------------------
+  // Optional as a group: the API and catalog reads boot without it. The image
+  // derivative worker requires a complete config and refuses to run otherwise
+  // (checked via `s3Config()`), keeping the fail-fast contract at the worker edge.
+  S3_BUCKET: z.string().min(1).optional(),
+  S3_REGION: z.string().min(1).default('us-east-1'),
+  /** Custom endpoint for S3-compatible stores (MinIO, R2); omit for AWS S3. */
+  S3_ENDPOINT: z.string().url().optional(),
+  S3_ACCESS_KEY_ID: z.string().min(1).optional(),
+  S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
+  /** Public base URL derivatives are served from, e.g. a CDN in front of the bucket. */
+  S3_PUBLIC_URL: z.string().url().optional(),
+  /** Path-style addressing, required by most S3-compatible stores. */
+  S3_FORCE_PATH_STYLE: z
+    .enum(['true', 'false'])
+    .transform((v) => v === 'true')
+    .default('false'),
 });
 
 /** The validated shape, inferred from the schema — the single config type. */
@@ -85,3 +103,34 @@ export const env: Env = parseEnv();
 /** Convenience flags derived from NODE_ENV. */
 export const isProduction = env.NODE_ENV === 'production';
 export const isTest = env.NODE_ENV === 'test';
+
+/** A complete, validated media-storage configuration. */
+export interface S3Config {
+  bucket: string;
+  region: string;
+  endpoint?: string;
+  accessKeyId: string;
+  secretAccessKey: string;
+  publicUrl: string;
+  forcePathStyle: boolean;
+}
+
+/**
+ * The media-storage config if every required part is present, else `null`. Callers
+ * that need storage (the image worker) treat `null` as "not configured" and refuse to
+ * start, rather than the whole process failing to boot without it.
+ */
+export function s3Config(): S3Config | null {
+  if (!env.S3_BUCKET || !env.S3_ACCESS_KEY_ID || !env.S3_SECRET_ACCESS_KEY || !env.S3_PUBLIC_URL) {
+    return null;
+  }
+  return {
+    bucket: env.S3_BUCKET,
+    region: env.S3_REGION,
+    accessKeyId: env.S3_ACCESS_KEY_ID,
+    secretAccessKey: env.S3_SECRET_ACCESS_KEY,
+    publicUrl: env.S3_PUBLIC_URL,
+    forcePathStyle: env.S3_FORCE_PATH_STYLE,
+    ...(env.S3_ENDPOINT ? { endpoint: env.S3_ENDPOINT } : {}),
+  };
+}
