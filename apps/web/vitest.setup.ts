@@ -4,6 +4,7 @@
  * real, spec-shaped stand-ins. Individual tests override matchMedia via vi.stubGlobal
  * when they need to assert dark-preference behaviour.
  */
+import '@testing-library/jest-dom/vitest';
 
 /** A minimal, spec-compliant in-memory Storage. */
 class MemoryStorage implements Storage {

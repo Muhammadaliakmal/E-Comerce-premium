@@ -1,0 +1,348 @@
+/*
+ * CartFlow — `_ds` component classes (Article III.8). The reusable base styles for the
+ * primitive vocabulary, built once here so React wrappers and any non-React surface share
+ * one source. Every value resolves to a token from styles.css; nothing is hard-coded.
+ *
+ * Motion here is limited to tokenised CSS transitions for rest/hover/press/focus. The
+ * Motion-library choreography (spring lifts, staggered entry) is layered on in Stage 3.
+ */
+
+/* ============================================================ Button ===== */
+.btn {
+  /* Flush-left label, zero radius, 44px min target (Articles III.1, III.4, III.9). */
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: var(--space-3) var(--space-5);
+  border: 2px solid transparent;
+  background: transparent;
+  color: var(--cf-text);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-heavy);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: left;
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color var(--t-micro) var(--ease-standard),
+    color var(--t-micro) var(--ease-standard),
+    transform var(--t-micro) var(--ease-standard),
+    border-color var(--t-micro) var(--ease-standard);
+}
+.btn:active {
+  transform: scale(0.96);
+}
+.btn:disabled,
+.btn[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn-primary {
+  background: var(--cf-accent-cta);
+  color: var(--cf-on-accent);
+}
+.btn-primary:hover:not(:disabled):not([aria-disabled='true']) {
+  background: var(--cf-accent-cta-hover);
+}
+
+.btn-secondary {
+  background: var(--cf-surface);
+  color: var(--cf-text);
+  border-color: var(--cf-line);
+}
+.btn-secondary:hover:not(:disabled):not([aria-disabled='true']) {
+  background: var(--cf-raise);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--cf-text);
+}
+.btn-ghost:hover:not(:disabled):not([aria-disabled='true']) {
+  background: var(--cf-surface);
+}
+
+/* Icon-only: a centred square; the flush-left rule governs text labels, not glyphs. */
+.btn-icon {
+  justify-content: center;
+  min-width: 44px;
+  padding: var(--space-2);
+  gap: 0;
+}
+
+/* Block: full width, label stays flush left (Article III.4). */
+.btn-block {
+  display: flex;
+  width: 100%;
+}
+
+/* Loading: swap the label for a spinner, hold the box, block interaction. */
+.btn[data-loading='true'] {
+  pointer-events: none;
+  color: transparent;
+  position: relative;
+}
+.btn[data-loading='true']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  color: var(--cf-on-accent);
+  animation: cf-spin 600ms linear infinite;
+}
+.btn-secondary[data-loading='true']::after,
+.btn-ghost[data-loading='true']::after {
+  color: var(--cf-text);
+}
+
+/* ================================================================ Tag ===== */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  background: var(--cf-surface);
+  color: var(--cf-text);
+  border: 1px solid var(--cf-hair);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+  line-height: 1.4;
+}
+.tag-accent {
+  background: var(--cf-accent-cta);
+  color: var(--cf-on-accent);
+  border-color: transparent;
+}
+/* Filter-chip form: a real button that inverts when selected. 44px target. */
+.tag-chip {
+  min-height: 44px;
+  padding: var(--space-2) var(--space-4);
+  cursor: pointer;
+  transition:
+    background-color var(--t-micro) var(--ease-standard),
+    color var(--t-micro) var(--ease-standard);
+}
+.tag-chip[aria-pressed='true'] {
+  background: var(--cf-text);
+  color: var(--cf-bg);
+  border-color: transparent;
+}
+
+/* ============================================================= Field ===== */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.field-label {
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+  color: var(--cf-muted);
+}
+.input {
+  min-height: 44px;
+  width: 100%;
+  padding: var(--space-3);
+  background: var(--cf-surface);
+  color: var(--cf-text);
+  border: 0;
+  border-bottom: 2px solid var(--cf-line);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-body);
+  transition:
+    background-color 200ms var(--ease-standard),
+    border-color 200ms var(--ease-standard);
+}
+.input::placeholder {
+  color: var(--cf-muted);
+}
+.input:focus {
+  outline: none; /* replaced by the accent bottom border + the global focus-visible ring */
+  background: var(--cf-raise);
+  border-bottom-color: var(--cf-accent);
+}
+.input[aria-invalid='true'] {
+  border-bottom-color: var(--cf-error);
+}
+.field-hint {
+  font-size: var(--font-size-small);
+  color: var(--cf-muted);
+}
+.field-error {
+  font-size: var(--font-size-small);
+  /* --cf-error is the AA-safe red in both themes (light #ae1800 6.4:1, dark #ff563c 5.8:1);
+   * accent-press is not AA on the dark canvas. */
+  color: var(--cf-error);
+}
+
+/* ========================================================= Segmented ===== */
+.segmented {
+  display: inline-flex;
+  border: 2px solid var(--cf-line);
+  background: var(--cf-surface);
+}
+.segmented > button {
+  min-height: 44px;
+  padding: var(--space-2) var(--space-4);
+  background: transparent;
+  color: var(--cf-text);
+  border: 0;
+  border-left: 1px solid var(--cf-hair);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    background-color var(--t-micro) var(--ease-standard),
+    color var(--t-micro) var(--ease-standard);
+}
+.segmented > button:first-child {
+  border-left: 0;
+}
+.segmented > button[aria-selected='true'] {
+  background: var(--cf-text);
+  color: var(--cf-bg);
+}
+
+/* =========================================================== Stepper ===== */
+.stepper {
+  display: inline-flex;
+  align-items: stretch;
+  border: 2px solid var(--cf-line);
+  background: var(--cf-surface);
+}
+.stepper > button {
+  min-width: 44px;
+  min-height: 44px;
+  background: transparent;
+  color: var(--cf-text);
+  border: 0;
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 120ms var(--ease-standard);
+}
+.stepper > button:active {
+  transform: scale(0.9);
+}
+.stepper > button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.stepper-value {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  padding: 0 var(--space-2);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-weight-bold);
+  border-left: 1px solid var(--cf-hair);
+  border-right: 1px solid var(--cf-hair);
+}
+
+/* ============================================================== Card ===== */
+.card {
+  background: var(--cf-raise);
+  border: 1px solid var(--cf-hair);
+  padding: var(--space-4);
+}
+
+/* ============================================================== Tile ===== */
+/* Image placeholder / frame — monochrome content, zero radius, reserves ratio. */
+.tile {
+  display: block;
+  aspect-ratio: 4 / 5;
+  width: 100%;
+  background: var(--cf-tile);
+  overflow: hidden;
+}
+.tile > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* ==================================================== Sheet & Dialog ===== */
+/* Both use the native <dialog> element: focus trap, Esc, and restore for free. */
+.dialog,
+.sheet {
+  padding: 0;
+  border: 2px solid var(--cf-line);
+  background: var(--cf-surface);
+  color: var(--cf-text);
+  box-shadow: var(--shadow-lg);
+}
+.dialog::backdrop,
+.sheet::backdrop {
+  background: rgb(0 0 0 / 0.44);
+}
+.dialog {
+  width: min(92vw, 480px);
+  margin: auto;
+}
+.dialog-body,
+.sheet-body {
+  padding: var(--space-6);
+}
+/* Bottom sheet: full-width, pinned to the bottom edge. */
+.sheet {
+  width: 100%;
+  max-width: 100%;
+  margin: auto auto 0 auto;
+  border-inline: 0;
+  border-bottom: 0;
+}
+
+/* ============================================================= Toast ===== */
+.toast {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--cf-text);
+  color: var(--cf-bg);
+  box-shadow: var(--shadow-lg);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-bold);
+}
+
+/* ========================================================== Skeleton ===== */
+.skeleton {
+  background: linear-gradient(90deg, var(--cf-tile) 0%, var(--cf-raise) 50%, var(--cf-tile) 100%);
+  background-size: 200% 100%;
+  animation: cf-shimmer 1200ms linear infinite;
+}
+
+@keyframes cf-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+@keyframes cf-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

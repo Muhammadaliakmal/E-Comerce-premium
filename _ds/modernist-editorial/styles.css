@@ -144,12 +144,19 @@
   --cf-raise: #fbfafa;
   --cf-tile: #d7d3d3;
   --cf-text: #201e1d;
-  --cf-muted: rgba(32, 30, 29, 0.55);
+  /* Darkened from .55 to .68 so secondary copy clears WCAG AA 4.5:1 on the canvas
+   * (Article X outranks the .55 in the brief; the dark-theme muted already passes). */
+  --cf-muted: rgba(32, 30, 29, 0.68);
   --cf-line: rgba(32, 30, 29, 0.4);
   --cf-hair: rgba(32, 30, 29, 0.14);
   --cf-accent: #ec3013;
   --cf-accent-press: #ae1800;
   --cf-on-accent: #f3f2f2;
+  /* AA-safe accent fill for SMALL text (buttons, tags). The vivid --cf-accent is 3:1 —
+   * chrome and large type only — so filled small-text surfaces use accent-700 (6.4:1 with
+   * white). The vivid accent stays the focus ring and large-emphasis colour (Article III.5). */
+  --cf-accent-cta: var(--color-accent-700);
+  --cf-accent-cta-hover: var(--color-accent-800);
   --cf-ok: #1f6b46;
   --cf-warn: #8a5b12;
   --cf-error: #ae1800;
@@ -174,6 +181,10 @@
   --cf-accent: #ff563c;
   --cf-accent-press: #dd2b0f;
   --cf-on-accent: #181716;
+  /* Dark on-accent is dark ink, so the bright accent already clears AA (5.8:1). CTA hover
+   * brightens (not darkens) to keep contrast with the dark label. */
+  --cf-accent-cta: #ff563c;
+  --cf-accent-cta-hover: #ff7359;
   --cf-ok: #5fbf8f;
   --cf-warn: #e0a441;
   --cf-error: #ff563c;
@@ -212,6 +223,14 @@ body {
  * Interactive component classes (.btn, .input, .card, …) are added by
  * Stage 2 as each primitive is built.
  * ------------------------------------------------------------------ */
+
+/* While a theme swap is in flight, suppress every transition so colours change instantly
+ * rather than crossfading (Article III.7). The ThemeProvider adds/removes this on <html>. */
+.cf-theme-switching *,
+.cf-theme-switching *::before,
+.cf-theme-switching *::after {
+  transition: none !important;
+}
 
 /* Photography is monochrome, always (Article III.6). */
 .grayscale {

@@ -29,9 +29,19 @@ export function resolveInitialTheme(): Theme {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
-/** Reflect a theme onto <html> so every `[data-theme]` token resolves. */
+/**
+ * Reflect a theme onto <html> so every `[data-theme]` token resolves. The swap is
+ * instant, not animated (Article III.7: "dark mode is a token swap") — a guard class
+ * suppresses all transitions for the frame of the change so element colours don't
+ * crossfade, then is removed so interaction transitions resume.
+ */
 export function applyTheme(theme: Theme): void {
-  document.documentElement.dataset.theme = theme;
+  const el = document.documentElement;
+  el.classList.add('cf-theme-switching');
+  el.dataset.theme = theme;
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => el.classList.remove('cf-theme-switching'));
+  });
 }
 
 /** Persist an explicit choice; swallow storage failures rather than break the toggle. */
