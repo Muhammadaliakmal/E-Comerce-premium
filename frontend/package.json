@@ -13,10 +13,13 @@
   "dependencies": {
     "@cartflow/config": "workspace:*",
     "@cartflow/contracts": "workspace:*",
+    "@react-three/drei": "^10.7.7",
+    "@react-three/fiber": "^9.7.0",
     "lucide-react": "^0.400.0",
     "motion": "^11.18.2",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "three": "^0.171.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.3",
@@ -25,6 +28,7 @@
     "@testing-library/user-event": "^14.6.3",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "@types/three": "^0.171.0",
     "@vitejs/plugin-react": "^4.3.4",
     "jsdom": "^30.0.1",
     "tailwindcss": "^4.3.3",

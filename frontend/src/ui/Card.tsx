@@ -3,10 +3,10 @@
  * shadow; elevation appears only on interaction (Stage 3 motion). A polymorphic `as`
  * lets it render as an <article>, <li>, etc. without losing the class.
  */
-import type { ElementType, ReactNode } from 'react';
+import { createElement, type ElementType, type ReactNode } from 'react';
 
 export function Card({
-  as: Tag = 'div',
+  as = 'div',
   className,
   children,
   ...rest
@@ -16,9 +16,5 @@ export function Card({
   children: ReactNode;
 } & Record<string, unknown>): React.JSX.Element {
   const classes = ['card', className ?? ''].filter(Boolean).join(' ');
-  return (
-    <Tag className={classes} {...rest}>
-      {children}
-    </Tag>
-  );
+  return createElement(as, { className: classes, ...rest }, children);
 }

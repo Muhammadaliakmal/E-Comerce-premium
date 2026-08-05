@@ -9,6 +9,6 @@ export default defineConfig({
     port: 3000,
     // Allow importing the `_ds` token source, which lives at the repo root (one level
     // above this app). Without this, Vite's dev server blocks the out-of-root @import.
-    fs: { allow: ['../..'] },
+    fs: { allow: ['..'] },
   },
 });
