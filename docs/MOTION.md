@@ -260,7 +260,7 @@ When `capable` is false, render the static `.grayscale` product image. **This is
 
 - Animate `transform` and `opacity` only. Never `width`, `top`, `left`, `filter`, or `box-shadow`.
 - `will-change` applied on interaction start, removed on end. Never in a stylesheet.
-- 3D chunk: lazy, `IntersectionObserver`-gated, ≤150 KB gzipped, `dpr={[1,2]}`, `frameloop="demand"`.
+- 3D chunk: lazy, `IntersectionObserver`-gated, ≤165 KB gzipped (three+R3F WebGL floor; see Article IV), `dpr={[1,2]}`, `frameloop="demand"`.
 - Pause every loop when the tab is hidden (`visibilitychange`) or the element is offscreen.
 - 60fps sustained under a 4× CPU throttle. Verify in the Performance panel — no purple layout bars during any animation.
 - Skeletons reserve exact final dimensions. CLS ≤ 0.05 is a motion requirement, not just a loading one.

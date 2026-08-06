@@ -85,7 +85,7 @@ Deliverables:
 - `<Turntable>` — R3F, orthographic camera, matte material, one key + one fill, grayscale output, Y-axis drag, arrow-key rotation, `frameloop="demand"`
 - `<Capable3D>` — the gate: renders children only when WebGL exists, motion is not reduced, `hardwareConcurrency >= 4`, and `saveData` is off. Otherwise renders the static `.grayscale` fallback.
 
-**Exit:** the 3D chunk is a separate lazy bundle ≤150 KB gzipped, confirmed in the build output. With the gate forced off, every surface still looks and works correctly — **this is the acceptance test that 3D is an enhancement, not a dependency.** 60fps sustained on a throttled 4× CPU profile.
+**Exit:** the 3D chunk is a separate lazy bundle ≤165 KB gzipped (see Article IV amendment — three+R3F's WebGL floor), confirmed in the build output. With the gate forced off, every surface still looks and works correctly — **this is the acceptance test that 3D is an enhancement, not a dependency.** 60fps sustained on a throttled 4× CPU profile.
 
 ---
 

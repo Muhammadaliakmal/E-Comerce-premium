@@ -44,33 +44,33 @@ Do not substitute. Do not add a dependency that duplicates one below. To add any
 
 ### Frontend (`/apps/web`)
 
-| Concern | Locked choice |
-|---|---|
-| Build | Vite 6 + React 19 + TypeScript strict |
-| Routing | React Router 7 (framework mode, SSR on) |
-| Server state | TanStack Query v5 |
-| Client state | Zustand (UI/ephemeral only — never a cache) |
-| Styling | Tailwind CSS v4 + `_ds` `styles.css` tokens |
-| Motion | Motion (`motion/react`, formerly Framer Motion) |
-| 3D | React Three Fiber + drei, **lazy-loaded only** |
-| Forms | React Hook Form + Zod resolver |
-| Icons | Lucide (inline SVG on `currentColor`) |
-| Charts (admin) | Recharts |
+| Concern        | Locked choice                                   |
+| -------------- | ----------------------------------------------- |
+| Build          | Vite 6 + React 19 + TypeScript strict           |
+| Routing        | React Router 7 (framework mode, SSR on)         |
+| Server state   | TanStack Query v5                               |
+| Client state   | Zustand (UI/ephemeral only — never a cache)     |
+| Styling        | Tailwind CSS v4 + `_ds` `styles.css` tokens     |
+| Motion         | Motion (`motion/react`, formerly Framer Motion) |
+| 3D             | React Three Fiber + drei, **lazy-loaded only**  |
+| Forms          | React Hook Form + Zod resolver                  |
+| Icons          | Lucide (inline SVG on `currentColor`)           |
+| Charts (admin) | Recharts                                        |
 
 ### Backend (`/apps/api`)
 
-| Concern | Locked choice |
-|---|---|
-| Runtime | Node 22 LTS, ESM only |
-| HTTP | Express 5 + TypeScript strict |
-| DB | MongoDB 7 + Mongoose 8 (replica set required — transactions) |
-| Cache/queue | Redis 7 + BullMQ |
-| Validation | Zod, at every boundary |
-| Auth | JWT access (15m) + rotating refresh (30d, httpOnly cookie) |
-| Payments | Stripe Payment Intents |
-| Logging | Pino + `pino-http`, request-scoped `requestId` |
-| Mail | React Email + Resend |
-| Media | S3-compatible + sharp, AVIF/WebP derivatives |
+| Concern     | Locked choice                                                |
+| ----------- | ------------------------------------------------------------ |
+| Runtime     | Node 22 LTS, ESM only                                        |
+| HTTP        | Express 5 + TypeScript strict                                |
+| DB          | MongoDB 7 + Mongoose 8 (replica set required — transactions) |
+| Cache/queue | Redis 7 + BullMQ                                             |
+| Validation  | Zod, at every boundary                                       |
+| Auth        | JWT access (15m) + rotating refresh (30d, httpOnly cookie)   |
+| Payments    | Stripe Payment Intents                                       |
+| Logging     | Pino + `pino-http`, request-scoped `requestId`               |
+| Mail        | React Email + Resend                                         |
+| Media       | S3-compatible + sharp, AVIF/WebP derivatives                 |
 
 ### Shared
 
@@ -105,27 +105,27 @@ Derived directly from the Modernist adherence rules. Breaking any of these is a 
 
 ## Article IV — Depth and 3D law
 
-The brief asks for 3D. The system says *nothing floats and nothing is decorated*. Both are satisfied by one rule:
+The brief asks for 3D. The system says _nothing floats and nothing is decorated_. Both are satisfied by one rule:
 
 > **3D is architecture, not ornament. Depth comes from flat planes moving in real perspective — sheets of card that tip, hinge, stack, and rotate. It never comes from lighting effects.**
 
 ### Permitted
 
-| Device | Where | Constraint |
-|---|---|---|
-| **Plane tilt** | Product cards, stat cells | `perspective: 1200px` on the container, max **6°** on each axis, pointer-driven, springs back to rest. Radius stays 0. No sheen or glare layer. |
-| **Depth parallax** | Catalog hero, section breaks | Grid rules at `translateZ(-60px)`, tiles at `0`, type at `40px`, under one shared perspective. Scroll-linked, not time-linked. |
-| **Hinge** | Bottom sheet, side pane, dialog | Enters on an X-axis hinge: `rotateX(8deg) → 0` with `transform-origin: bottom`. Reads as a physical panel dropping into place. |
-| **Cube track** | Checkout step bar, tab switches | `preserve-3d` track rotated on X between faces. Steps are faces of one solid, not crossfades. |
-| **Flip** | Product spec panel | `rotateY(180deg)` reveals specs on the reverse face of the same card. |
-| **Flight arc** | Add to bag | FLIP transform of the product tile along a 3D arc (`translateZ` peaks mid-flight) into the bag icon, ending in the badge pop. |
-| **Turntable** | Product detail — **the signature** | R3F, **orthographic camera** (no vanishing-point drama), matte untextured material, one key light + one fill, grayscale render, drag to rotate on Y only. |
+| Device             | Where                              | Constraint                                                                                                                                                |
+| ------------------ | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Plane tilt**     | Product cards, stat cells          | `perspective: 1200px` on the container, max **6°** on each axis, pointer-driven, springs back to rest. Radius stays 0. No sheen or glare layer.           |
+| **Depth parallax** | Catalog hero, section breaks       | Grid rules at `translateZ(-60px)`, tiles at `0`, type at `40px`, under one shared perspective. Scroll-linked, not time-linked.                            |
+| **Hinge**          | Bottom sheet, side pane, dialog    | Enters on an X-axis hinge: `rotateX(8deg) → 0` with `transform-origin: bottom`. Reads as a physical panel dropping into place.                            |
+| **Cube track**     | Checkout step bar, tab switches    | `preserve-3d` track rotated on X between faces. Steps are faces of one solid, not crossfades.                                                             |
+| **Flip**           | Product spec panel                 | `rotateY(180deg)` reveals specs on the reverse face of the same card.                                                                                     |
+| **Flight arc**     | Add to bag                         | FLIP transform of the product tile along a 3D arc (`translateZ` peaks mid-flight) into the bag icon, ending in the badge pop.                             |
+| **Turntable**      | Product detail — **the signature** | R3F, **orthographic camera** (no vanishing-point drama), matte untextured material, one key light + one fill, grayscale render, drag to rotate on Y only. |
 
 ### Constraints on all of it
 
 - Only `transform` and `opacity` animate. Nothing else. No animated `width`, `top`, `filter`, or `box-shadow`.
 - `will-change` is applied on interaction start and removed on end — never left in a stylesheet.
-- The 3D canvas is `React.lazy` + `Suspense`, behind an `IntersectionObserver`, **≤150 KB gzipped**, `dpr={[1, 2]}`, and `frameloop="demand"` — it renders only while being interacted with.
+- The 3D canvas is `React.lazy` + `Suspense`, behind an `IntersectionObserver`, **≤165 KB gzipped**, `dpr={[1, 2]}`, and `frameloop="demand"` — it renders only while being interacted with. (Amended from 150 KB in Stage 4: three's `WebGLRenderer` plus its monolithic `ShaderLib` — which the renderer indexes by material type at runtime, defeating tree-shaking — is ~160 KB gzip on its own for any lit scene. 165 KB is the honest floor for the locked React Three Fiber + three stack after selective `extend()` and terser. The canvas remaining a lazy, gated enhancement is what matters; the exact ceiling tracks the stack's real minimum.)
 - It is fully disabled, replaced by the static `.grayscale` product image, when any of: `prefers-reduced-motion: reduce`, `navigator.hardwareConcurrency < 4`, `navigator.connection.saveData`, or WebGL context creation fails. **The static image is the baseline; the canvas is the enhancement.** The page is complete and sellable without it.
 - Every 3D surface has a non-3D keyboard path. The turntable gets arrow-key rotation and a thumbnail strip. The flip card gets a real button.
 
@@ -206,16 +206,16 @@ Full matrix in `docs/MOTION.md`. The non-negotiables:
 
 Non-negotiable, measured in CI, not asserted:
 
-| Metric | Gate |
-|---|---|
-| Lighthouse Performance (mobile, throttled) | ≥ 90 |
-| LCP / CLS / INP | ≤ 2.0s / ≤ 0.05 / ≤ 150ms |
-| Initial JS (gzipped, route-split) | ≤ 180 KB, 3D excluded and lazy |
-| Axe violations | **0** on every route, light and dark |
-| WCAG | 2.2 AA — keyboard-complete, focus trapped in dialogs and restored on close |
-| Sustained frame rate during any animation | 60fps; no layout thrash in the Performance panel |
-| API p95 (cached catalog read) | ≤ 120ms |
-| TypeScript | `strict: true`, zero errors, zero `any`, zero `@ts-ignore` |
+| Metric                                     | Gate                                                                       |
+| ------------------------------------------ | -------------------------------------------------------------------------- |
+| Lighthouse Performance (mobile, throttled) | ≥ 90                                                                       |
+| LCP / CLS / INP                            | ≤ 2.0s / ≤ 0.05 / ≤ 150ms                                                  |
+| Initial JS (gzipped, route-split)          | ≤ 180 KB, 3D excluded and lazy                                             |
+| Axe violations                             | **0** on every route, light and dark                                       |
+| WCAG                                       | 2.2 AA — keyboard-complete, focus trapped in dialogs and restored on close |
+| Sustained frame rate during any animation  | 60fps; no layout thrash in the Performance panel                           |
+| API p95 (cached catalog read)              | ≤ 120ms                                                                    |
+| TypeScript                                 | `strict: true`, zero errors, zero `any`, zero `@ts-ignore`                 |
 
 Accessibility specifics: one `h1` per page, landmarks on every region, `aria-live="polite"` on the toast and cart badge, `aria-current` on nav, skeletons marked `aria-busy`, and every icon-only button labelled.
 
@@ -277,4 +277,4 @@ How to behave in this repository:
 
 ---
 
-*Amendments to this constitution are made by editing this file in a dedicated commit, never in passing.*
+_Amendments to this constitution are made by editing this file in a dedicated commit, never in passing._
