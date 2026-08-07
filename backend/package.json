@@ -5,7 +5,8 @@
   "type": "module",
   "main": "./dist/src/index.js",
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build:deps": "pnpm --filter @cartflow/config --filter @cartflow/contracts run build",
+    "build": "pnpm run build:deps && tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "dev": "node --env-file-if-exists=.env --watch --experimental-strip-types src/index.ts",
