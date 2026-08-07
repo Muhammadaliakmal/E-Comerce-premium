@@ -8,10 +8,10 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
-    "dev": "node --watch --experimental-strip-types src/index.ts",
-    "start": "node dist/src/index.js",
-    "migrate": "node --experimental-strip-types migrations/run.ts",
-    "seed": "node --experimental-strip-types src/seed/run.ts"
+    "dev": "node --env-file-if-exists=.env --watch --experimental-strip-types src/index.ts",
+    "start": "node --env-file-if-exists=.env dist/src/index.js",
+    "migrate": "node --env-file-if-exists=.env --experimental-strip-types migrations/run.ts",
+    "seed": "node --env-file-if-exists=.env --experimental-strip-types src/seed/run.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1102.0",

@@ -44,6 +44,16 @@ export function applyTheme(theme: Theme): void {
   });
 }
 
+/**
+ * The pre-paint blocking script as a string, injected into `<head>` during SSR so
+ * `[data-theme]` is correct on `<html>` before first paint — zero flash on hard reload
+ * (Article III.7). It runs before any module loads, so it is standalone, but it reads the
+ * same storage key and mirrors `resolveInitialTheme`'s decision. `theme-core.test.ts`
+ * asserts the key stays in sync. The nonce for the strict CSP (Article IX) is applied by
+ * the caller in `root.tsx`.
+ */
+export const THEME_INIT_SCRIPT = `(function(){try{var s=localStorage.getItem('${THEME_STORAGE_KEY}');var t=(s==='light'||s==='dark')?s:(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='light';}})();`;
+
 /** Persist an explicit choice; swallow storage failures rather than break the toggle. */
 export function persistTheme(theme: Theme): void {
   try {

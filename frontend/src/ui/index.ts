@@ -9,4 +9,5 @@ export { Field, type FieldProps } from './Field.tsx';
 export { Segmented, type SegmentedOption } from './Segmented.tsx';
 export { Stepper } from './Stepper.tsx';
 export { Dialog, Sheet } from './Overlay.tsx';
+export { EmptyState } from './EmptyState.tsx';
 export { ToastProvider, useToast } from './Toast.tsx';

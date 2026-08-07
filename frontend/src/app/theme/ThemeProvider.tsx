@@ -1,8 +1,9 @@
 /**
  * ThemeProvider — owns the runtime theme, mirrors it onto <html data-theme>, and
- * persists explicit choices. The pre-paint inline script (see index.html) has already
- * set the correct theme before React mounts, so this provider adopts that value on the
- * first render rather than re-deciding it — no flash on hard reload (Stage 1 exit).
+ * persists explicit choices. The pre-paint inline script (THEME_INIT_SCRIPT, injected in
+ * root.tsx's document head) has already set the correct theme before React mounts, so this
+ * provider adopts that value on the first render rather than re-deciding it — no flash on
+ * hard reload (Stage 1 exit).
  *
  * When the user has made no explicit choice, the provider tracks the OS preference live.
  * Once they toggle, their choice is persisted and pins regardless of the OS.
@@ -49,7 +50,11 @@ function hasExplicitChoice(): boolean {
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }): React.JSX.Element {
-  const [theme, setThemeState] = useState<Theme>(currentTheme);
+  // Start from the SSR default so the hydration render is byte-identical to the server's
+  // (the server has no `document` to read a real choice from). The pre-paint script has
+  // already painted the correct theme onto `<html>`, so colours never flash; this JS value
+  // simply catches up to it in the mount effect below.
+  const [theme, setThemeState] = useState<Theme>('light');
 
   const setTheme = useCallback((next: Theme) => {
     setThemeState(next);
@@ -61,8 +66,10 @@ export function ThemeProvider({ children }: { children: ReactNode }): React.JSX.
     setTheme(theme === 'dark' ? 'light' : 'dark');
   }, [theme, setTheme]);
 
-  // Follow the OS preference only while the user has made no explicit choice.
+  // After hydration, adopt whatever the pre-paint script decided, then follow the OS
+  // preference only while the user has made no explicit choice.
   useEffect(() => {
+    setThemeState(currentTheme());
     const media = window.matchMedia('(prefers-color-scheme: dark)');
     const onChange = (event: MediaQueryListEvent): void => {
       if (hasExplicitChoice()) return;

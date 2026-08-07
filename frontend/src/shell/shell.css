@@ -1,0 +1,498 @@
+/*
+ * App shell layout. The whole thing is driven by CONTAINER queries on `.cf-shell`
+ * (`container-type: inline-size`), never viewport media queries — so the same shell reflows
+ * correctly inside a split pane, a modal, or an embedded storefront (design system §3.1).
+ *
+ * Reflow (design system §3.2): below 900 the bottom nav carries navigation; at/above 900 a
+ * persistent side rail appears (236px, collapsible to a 68px icon rail) and the grid morphs
+ * — grid-template-columns transitions (a sanctioned layout morph, Article V), it never
+ * remounts the view. All values resolve through tokens or the shell-local dimension vars
+ * below; there are no hard-coded colours, spaces, or durations.
+ */
+.cf-shell {
+  container-type: inline-size;
+  container-name: app;
+  --cf-rail-w: 236px;
+  --cf-rail-w-collapsed: 68px;
+  --cf-bar-h: 56px;
+  min-height: 100dvh;
+  background: var(--cf-bg);
+  color: var(--cf-text);
+}
+
+.cf-shell-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  min-height: 100dvh;
+}
+
+/* Main column — right of the rail (or full width below 900). */
+.cf-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 100dvh;
+}
+
+.cf-view {
+  flex: 1;
+  min-width: 0;
+  /* Clear the fixed bottom nav on small containers. */
+  padding-bottom: calc(var(--cf-bar-h) + var(--space-6));
+}
+
+/* Side rail is hidden below 900; the bottom nav takes over. */
+.cf-rail {
+  display: none;
+}
+
+.cf-bottomnav {
+  position: fixed;
+  inset: auto 0 0 0;
+  height: var(--cf-bar-h);
+  display: flex;
+  z-index: var(--z-bar);
+  background: var(--cf-surface);
+  border-top: 2px solid var(--cf-line);
+}
+
+@container app (min-width: 900px) {
+  .cf-shell-grid {
+    grid-template-columns: var(--cf-rail-w) 1fr;
+    transition: grid-template-columns var(--t-layout) var(--ease-standard);
+  }
+  .cf-shell[data-rail='collapsed'] .cf-shell-grid {
+    grid-template-columns: var(--cf-rail-w-collapsed) 1fr;
+  }
+  .cf-rail {
+    display: flex;
+  }
+  .cf-bottomnav {
+    display: none;
+  }
+  .cf-view {
+    padding-bottom: 0;
+  }
+}
+
+/* ---- Side rail ---------------------------------------------------------- */
+.cf-rail {
+  flex-direction: column;
+  gap: var(--space-2);
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  padding: var(--space-4) var(--space-3);
+  background: var(--cf-surface);
+  border-right: 2px solid var(--cf-line);
+  overflow: hidden;
+}
+
+.cf-rail-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: var(--cf-bar-h);
+  padding-inline: var(--space-2);
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-black);
+  letter-spacing: var(--letter-spacing-h2);
+  white-space: nowrap;
+}
+
+.cf-rail-nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-4);
+}
+
+/* A nav destination — shared shape between rail and bottom nav. */
+.cf-nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  color: var(--cf-text);
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+  transition: background var(--t-micro) var(--ease-standard);
+}
+.cf-nav-item:hover {
+  background: var(--cf-raise);
+}
+.cf-nav-item[aria-current='page'] {
+  background: var(--cf-raise);
+  box-shadow: inset 2px 0 0 var(--cf-accent);
+}
+.cf-nav-item svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+/* Rail label fades out first as the rail collapses (design system: "labels fade first"). */
+.cf-nav-label {
+  transition: opacity var(--t-ui) var(--ease-standard);
+}
+.cf-shell[data-rail='collapsed'] .cf-nav-label,
+.cf-shell[data-rail='collapsed'] .cf-rail-brand-label {
+  opacity: 0;
+}
+
+/* Rail department facets. */
+.cf-rail-departments {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--cf-hair);
+}
+.cf-rail-dept-title {
+  padding: 0 var(--space-3) var(--space-2);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+  color: var(--cf-muted);
+}
+.cf-rail-dept {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  color: var(--cf-muted);
+  font-size: var(--font-size-body);
+  white-space: nowrap;
+  transition:
+    background var(--t-micro) var(--ease-standard),
+    color var(--t-micro) var(--ease-standard);
+}
+.cf-rail-dept:hover {
+  background: var(--cf-raise);
+  color: var(--cf-text);
+}
+
+.cf-rail-spacer {
+  flex: 1;
+}
+
+.cf-rail-collapse {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  color: var(--cf-muted);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.cf-rail-collapse:hover {
+  background: var(--cf-raise);
+  color: var(--cf-text);
+}
+
+/* ---- Bottom nav --------------------------------------------------------- */
+.cf-bottomnav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 44px;
+  color: var(--cf-muted);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+}
+.cf-bottomnav-item[aria-current='page'] {
+  color: var(--cf-text);
+  box-shadow: inset 0 2px 0 var(--cf-accent);
+}
+.cf-bottomnav-item svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* ---- Top bar ------------------------------------------------------------ */
+.cf-topbar {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-bar);
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  height: var(--cf-bar-h);
+  padding: 0 var(--space-4);
+  background: color-mix(in srgb, var(--cf-bg) 88%, transparent);
+  border-bottom: 2px solid var(--cf-line);
+  backdrop-filter: none;
+}
+
+.cf-topbar-titles {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.cf-breadcrumb {
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+  color: var(--cf-muted);
+}
+.cf-topbar-title {
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-heavy);
+  letter-spacing: var(--letter-spacing-h2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cf-topbar-search {
+  display: none;
+  align-items: center;
+  gap: var(--space-2);
+  height: 40px;
+  padding: 0 var(--space-3);
+  width: 320px;
+  background: var(--cf-surface);
+  border: 1px solid var(--cf-hair);
+  color: var(--cf-muted);
+}
+@container app (min-width: 600px) {
+  .cf-topbar-search {
+    display: flex;
+  }
+}
+@container app (min-width: 900px) {
+  .cf-topbar-search {
+    width: 420px;
+  }
+}
+.cf-topbar-search input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  color: var(--cf-text);
+  font-size: var(--font-size-body);
+}
+.cf-topbar-search input::placeholder {
+  color: var(--cf-muted);
+}
+.cf-topbar-search input:focus {
+  outline: none;
+}
+.cf-topbar-search:focus-within {
+  outline: 2px solid var(--cf-accent);
+  outline-offset: 2px;
+}
+
+/* Search collapses to an icon (→ overlay) below 600, where the inline field is hidden. */
+.cf-search-icon {
+  display: inline-flex;
+}
+@container app (min-width: 600px) {
+  .cf-search-icon {
+    display: none;
+  }
+}
+
+/* Icon action (theme toggle, bag) — 44px min target. */
+.cf-icon-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  color: var(--cf-text);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  transition: background var(--t-micro) var(--ease-standard);
+}
+.cf-icon-btn:hover {
+  background: var(--cf-raise);
+}
+
+/* Bag badge — the count, announced politely. */
+.cf-bag-badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--cf-accent);
+  color: var(--cf-on-accent);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-black);
+  line-height: 1;
+}
+
+/* ---- Bag surface (sheet ↔ pane) ---------------------------------------- */
+/*
+ * One list, one component — only the container geometry changes across the 900 line
+ * (design system §3.2: "the bag is the same list at every size, only its container
+ * changes"). Below 900 it is a bottom sheet; at/above 900 a right-hand pane. Built on the
+ * native <dialog> so the focus trap, Escape, and focus restoration come for free — the same
+ * technique as the Sheet primitive. Only transform/opacity animate.
+ */
+.cf-bag[open] {
+  display: flex;
+}
+.cf-bag {
+  display: none;
+  position: fixed;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  background: var(--cf-bg);
+  color: var(--cf-text);
+  z-index: var(--z-sheet);
+
+  /* Below 900: bottom sheet. */
+  inset: auto 0 0 0;
+  width: auto;
+  height: min(88dvh, 640px);
+  border-top: 2px solid var(--cf-line);
+  transform: translateY(102%);
+  transition: transform var(--t-layout) var(--ease-standard);
+}
+.cf-bag[data-open='true'] {
+  transform: translateY(0);
+}
+.cf-bag::backdrop {
+  background: color-mix(in srgb, var(--cf-text) 40%, transparent);
+}
+
+@container app (min-width: 900px) {
+  .cf-bag {
+    inset: 0 0 0 auto;
+    width: min(420px, 92vw);
+    height: 100dvh;
+    border-top: 0;
+    border-left: 2px solid var(--cf-line);
+    transform: translateX(102%);
+  }
+  .cf-bag[data-open='true'] {
+    transform: translateX(0);
+  }
+}
+
+.cf-bag-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--cf-bar-h);
+  padding: 0 var(--space-4);
+  border-bottom: 2px solid var(--cf-line);
+}
+.cf-bag-title {
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-heavy);
+  letter-spacing: var(--letter-spacing-h2);
+}
+.cf-bag-body {
+  flex: 1;
+  overflow: auto;
+  padding: var(--space-5) var(--space-4);
+}
+
+/* ---- Page scaffold ------------------------------------------------------ */
+.cf-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 1440px;
+  padding: var(--space-6);
+}
+@container app (min-width: 900px) {
+  .cf-page {
+    padding: var(--space-8) var(--space-8) calc(var(--space-8) * 2);
+  }
+}
+.cf-kicker {
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+  color: var(--cf-muted);
+}
+.cf-page-title {
+  font-size: var(--font-size-h1);
+  font-weight: var(--font-weight-black);
+  letter-spacing: var(--letter-spacing-h1);
+  line-height: var(--line-height-heading);
+  text-wrap: balance;
+}
+.cf-lead {
+  color: var(--cf-muted);
+  max-width: 60ch;
+  text-wrap: pretty;
+}
+
+/* Skip link — first tab stop, hidden until focused (WCAG 2.4.1). */
+.cf-skip {
+  position: fixed;
+  top: var(--space-3);
+  left: var(--space-3);
+  z-index: var(--z-toast);
+  padding: var(--space-2) var(--space-4);
+  background: var(--cf-accent);
+  color: var(--cf-on-accent);
+  font-weight: var(--font-weight-heavy);
+  transform: translateY(-200%);
+}
+.cf-skip:focus {
+  transform: translateY(0);
+  outline: 2px solid var(--cf-accent);
+  outline-offset: 2px;
+}
+
+/* ---- Standalone frame (auth, 404 — outside the shell) ------------------- */
+.cf-standalone {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-6);
+  max-width: 640px;
+}
+.cf-standalone-brand {
+  align-self: flex-start;
+  font-size: var(--font-size-h3);
+  font-weight: var(--font-weight-black);
+  letter-spacing: var(--letter-spacing-h2);
+}
+.cf-standalone-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-block: auto;
+}
+.cf-standalone-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
+}

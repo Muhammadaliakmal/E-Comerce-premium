@@ -1,14 +1,16 @@
-import { defineConfig } from 'vite';
-import react from '@vitejs/plugin-react';
+import { reactRouter } from '@react-router/dev/vite';
 import tailwindcss from '@tailwindcss/vite';
+import { defineConfig } from 'vite';
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  // The React Router plugin replaces @vitejs/plugin-react — it owns the React transform,
+  // SSR entries, and route-level code splitting. Tailwind must run before it.
+  plugins: [tailwindcss(), reactRouter()],
   build: {
     // terser over the default esbuild minifier: it compresses the large three/R3F 3D chunk
     // meaningfully tighter, which is what keeps the lazy turntable bundle inside the
-    // Article IV ≤150 KB gzip cap. The extra build time is paid once, in CI.
+    // Article IV ≤165 KB gzip cap. The extra build time is paid once, in CI.
     minify: 'terser',
   },
   server: {

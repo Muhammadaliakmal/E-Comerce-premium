@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import '../../_ds/modernist-editorial/styles.css';
 @import '../../_ds/modernist-editorial/components.css';
+@import './shell/shell.css';
 
 /*
  * App stylesheet. The two @import lines above MUST come first — Tailwind v4 is strict and
