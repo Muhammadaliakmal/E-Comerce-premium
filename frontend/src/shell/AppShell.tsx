@@ -5,7 +5,11 @@
  * without remounting the view — scroll, filters, and step state survive the reflow.
  *
  * `container-type: inline-size` lives on `.cf-shell`; the routed view is passed as children
- * (ShellRoute wraps it in route-transition choreography).
+ * (ShellRoute wraps it in route-transition choreography). The bag and search overlays render
+ * INSIDE `.cf-shell` so their `@container app` rules resolve against the shell's width — the
+ * bag reads the shell to switch bottom-sheet ≤899 ↔ right-pane ≥900. They open with the
+ * native `<dialog>` `showModal()`, so the top layer positions them against the viewport
+ * regardless of the container establishing a containing block.
  */
 import type { ReactNode } from 'react';
 import { BagSurface } from './BagSurface.tsx';
@@ -35,10 +39,10 @@ export function AppShell({ children }: { children: ReactNode }): React.JSX.Eleme
           </div>
         </div>
         <BottomNav />
-      </div>
 
-      <BagSurface />
-      <SearchOverlay />
+        <BagSurface />
+        <SearchOverlay />
+      </div>
     </>
   );
 }

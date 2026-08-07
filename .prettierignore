@@ -4,3 +4,7 @@ build
 coverage
 pnpm-lock.yaml
 *.tsbuildinfo
+
+# Generated / machine-local (not committed, must not fail format:check)
+.react-router
+.claude
