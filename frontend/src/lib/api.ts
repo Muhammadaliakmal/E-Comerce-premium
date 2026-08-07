@@ -7,8 +7,14 @@
 import type { ZodType } from 'zod';
 import { errorResponseSchema } from '@cartflow/contracts';
 
-/** Dev fallback: the API runs on :4000 (env.API_PORT). Prod sets VITE_PUBLIC_API_URL. */
-export const API_BASE = import.meta.env.VITE_PUBLIC_API_URL ?? 'http://localhost:4000';
+/**
+ * API base URL. Defaults to '' — a RELATIVE, same-origin base — so the browser calls `/api/*`
+ * on its own origin. In production a Vercel rewrite proxies `/api/*` to the backend (keeping the
+ * frontend and API same-origin, so the cart/auth cookies flow and no CORS is needed); in local
+ * dev the Vite dev server proxies `/api` to :4000 (see vite.config.ts). Set VITE_PUBLIC_API_URL
+ * only to talk to a fully separate origin directly (then CORS + cross-site cookies apply).
+ */
+export const API_BASE = import.meta.env.VITE_PUBLIC_API_URL ?? '';
 
 /** A failed API call, carrying the envelope's stable `code` and the HTTP `status`. */
 export class ApiError extends Error {

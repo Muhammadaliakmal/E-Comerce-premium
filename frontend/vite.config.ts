@@ -33,5 +33,11 @@ export default defineConfig({
     // Allow importing the `_ds` token source, which lives at the repo root (one level
     // above this app). Without this, Vite's dev server blocks the out-of-root @import.
     fs: { allow: ['..'] },
+    // Same-origin API in dev: the client calls a relative `/api/*` (see lib/api.ts) and the
+    // dev server proxies it to the API on :4000, mirroring the production Vercel rewrite so the
+    // cart/auth cookies are first-party locally too.
+    proxy: {
+      '/api': { target: 'http://localhost:4000', changeOrigin: true },
+    },
   },
 });
