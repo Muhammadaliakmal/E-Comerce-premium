@@ -5,6 +5,7 @@
  * total from server prices. Skeleton (HydrateFallback), a 404-aware error state, and the sold-out
  * path cover every outcome. SSR streaming of real data is deferred to Stage 13.
  */
+import { useRef } from 'react';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { Link, useRouteError, type MetaFunction } from 'react-router';
 import { BuyPanel } from '../features/catalog/BuyPanel.tsx';
@@ -30,11 +31,14 @@ export function HydrateFallback(): React.JSX.Element {
 
 export default function Product({ params }: Route.ComponentProps): React.JSX.Element {
   const { data: product } = useSuspenseQuery(productQuery(params.slug));
+  const galleryRef = useRef<HTMLDivElement>(null);
 
   return (
     <div className="cf-product">
-      <ProductGallery product={product} />
-      <BuyPanel product={product} />
+      <div ref={galleryRef}>
+        <ProductGallery product={product} />
+      </div>
+      <BuyPanel product={product} galleryRef={galleryRef} />
     </div>
   );
 }

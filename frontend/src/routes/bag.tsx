@@ -1,29 +1,21 @@
 /**
- * Bag (full-screen view). The same empty state as the bag surface — one headline, one CTA,
- * no illustration (Article VI). Line items, the summary panel, and optimistic quantity
- * changes arrive in Stage 9 with the server cart.
+ * Bag (full-screen view). Renders the SAME `CartView` as the bag surface — one list component,
+ * only the container changes (design system §3.2). CartView owns the loading, error, and empty
+ * states; the page-level entry crossfade is provided by the shell's route transition
+ * (ShellRoute + AnimatePresence, docs/MOTION.md), so this route is just the scaffold.
  */
 import type { MetaFunction } from 'react-router';
-import { Link } from 'react-router';
-import { PlaceholderPage } from '../shell/PlaceholderPage.tsx';
-import { EmptyState } from '../ui/index.ts';
+import { CartView } from '../features/cart/CartView.tsx';
 
 export const handle = { title: 'Bag', breadcrumb: 'Your bag' };
 export const meta: MetaFunction = () => [{ title: 'Bag — CartFlow' }];
 
 export default function Bag(): React.JSX.Element {
   return (
-    <PlaceholderPage kicker="Bag" title="Your bag">
-      <EmptyState
-        headline="Your bag is empty"
-        action={
-          <Link to="/" className="btn btn-primary" style={{ alignSelf: 'flex-start' }}>
-            Browse the catalog
-          </Link>
-        }
-      >
-        Nothing here yet. Add something well made and it will show up in the bag.
-      </EmptyState>
-    </PlaceholderPage>
+    <main className="cf-page cf-bag-page">
+      <p className="cf-kicker">Bag</p>
+      <h1 className="cf-page-title">Your bag</h1>
+      <CartView />
+    </main>
   );
 }

@@ -53,6 +53,12 @@ const LOCKOUT_MAX_MS = 30 * 60 * 1_000;
 
 export interface AuthServiceDeps {
   mailer: AuthMailer;
+  /**
+   * Guest-to-account cart merge, injected by the composition root so auth stays decoupled from
+   * the cart module (Article VII: one-directional layers). No-op when absent — the tests that
+   * only exercise auth need no cart.
+   */
+  mergeGuestCart?: (guestId: string, userId: string) => Promise<void>;
 }
 
 export type AuthService = ReturnType<typeof createAuthService>;
@@ -112,13 +118,16 @@ export function createAuthService(deps: AuthServiceDeps) {
   }
 
   /**
-   * The guest-to-account merge seam. Guest identity is a Stage 7 concern; the cart it
-   * will merge is Stage 9, so this is intentionally a no-op today — the hook exists so
-   * login already carries the guest id when the cart arrives.
+   * The guest-to-account merge seam: on login/register, the guest's cart is folded into the
+   * account's, not replaced (Stage 7 exit). The actual merge lives in the cart service and is
+   * injected, so auth never depends on the cart module.
    */
-  async function mergeGuestIdentity(guestId: string | null | undefined): Promise<void> {
-    if (!guestId) return;
-    // Stage 9: merge the guest cart into the user's cart here.
+  async function mergeGuestIdentity(
+    guestId: string | null | undefined,
+    userId: string,
+  ): Promise<void> {
+    if (!guestId || !deps.mergeGuestCart) return;
+    await deps.mergeGuestCart(guestId, userId);
   }
 
   function computeLockout(failedCount: number): Date | null {
@@ -138,7 +147,7 @@ export function createAuthService(deps: AuthServiceDeps) {
         name: input.name,
       });
       await issueEmailVerification(user);
-      await mergeGuestIdentity(ctx.guestId);
+      await mergeGuestIdentity(ctx.guestId, user._id.toString());
       return issueSession(user, ctx);
     },
 
@@ -158,7 +167,7 @@ export function createAuthService(deps: AuthServiceDeps) {
       }
 
       await repo.recordLoginSuccess(user._id);
-      await mergeGuestIdentity(ctx.guestId);
+      await mergeGuestIdentity(ctx.guestId, user._id.toString());
       return issueSession(user, ctx);
     },
 

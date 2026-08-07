@@ -4,6 +4,7 @@
 @import './shell/shell.css';
 @import './features/auth/auth.css';
 @import './features/catalog/catalog.css';
+@import './features/cart/cart.css';
 
 /*
  * App stylesheet. The two @import lines above MUST come first — Tailwind v4 is strict and

@@ -266,3 +266,69 @@ export type CatalogListResponse = z.infer<typeof catalogListResponseSchema>;
 
 export const productSlugParamSchema = z.object({ slug: z.string().min(1) });
 export type ProductSlugParam = z.infer<typeof productSlugParamSchema>;
+
+// ---------------------------------------------------------------------------
+// Cart (Stage 9). The server is authoritative: it recomputes every line and total
+// from its own product records and ignores any client-supplied price (Article VII).
+// ---------------------------------------------------------------------------
+
+/**
+ * Add to cart by a specific `variantId` (the product page, where a finish is chosen) or by
+ * `productId` (a catalog card, which has no finish picker — the server picks the default
+ * variant). Exactly one identifier is required; the server never trusts a client price.
+ */
+export const addToCartSchema = z
+  .object({
+    variantId: z.string().min(1).optional(),
+    productId: z.string().min(1).optional(),
+    quantity: z.number().int().min(1).max(99),
+  })
+  .refine((value) => Boolean(value.variantId) !== Boolean(value.productId), {
+    message: 'Provide either a variantId or a productId, not both.',
+  });
+export type AddToCart = z.infer<typeof addToCartSchema>;
+
+/** Quantity update; 0 removes the line. */
+export const updateCartLineSchema = z.object({
+  quantity: z.number().int().min(0).max(99),
+});
+export type UpdateCartLine = z.infer<typeof updateCartLineSchema>;
+
+export const cartLineIdParamSchema = z.object({ lineId: z.string().min(1) });
+export type CartLineIdParam = z.infer<typeof cartLineIdParamSchema>;
+
+/** One server-computed cart line. Price and totals are derived from the current variant. */
+export const cartLineSchema = z.object({
+  id: z.string(),
+  productId: z.string(),
+  variantId: z.string(),
+  slug: z.string(),
+  name: z.string(),
+  finish: z.string(),
+  size: z.string().nullable(),
+  image: mediaSchema.nullable(),
+  unitPriceMinor: z.number().int().nonnegative(),
+  quantity: z.number().int().positive(),
+  lineTotalMinor: z.number().int().nonnegative(),
+  available: z.boolean(),
+});
+export type CartLine = z.infer<typeof cartLineSchema>;
+
+/** The order summary — every figure computed server-side (Article VII). */
+export const cartSummarySchema = z.object({
+  currency: z.string(),
+  subtotalMinor: z.number().int().nonnegative(),
+  shippingMinor: z.number().int().nonnegative(),
+  taxMinor: z.number().int().nonnegative(),
+  totalMinor: z.number().int().nonnegative(),
+  freeShippingThresholdMinor: z.number().int().nonnegative(),
+});
+export type CartSummary = z.infer<typeof cartSummarySchema>;
+
+export const cartSchema = z.object({
+  lines: z.array(cartLineSchema),
+  summary: cartSummarySchema,
+  /** Total item quantity across lines — the bag badge count. */
+  count: z.number().int().nonnegative(),
+});
+export type Cart = z.infer<typeof cartSchema>;

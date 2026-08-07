@@ -12,6 +12,21 @@ export const CURRENCY = 'USD' as const;
 /** Free-shipping threshold, in minor units (Article VIII — money is integer minor units). */
 export const FREE_SHIPPING_THRESHOLD_MINOR = 8000; // $80.00
 
+/**
+ * Flat standard shipping charged below the free-shipping threshold, minor units. The plan
+ * names "free over $80" but not the paid rate — a product decision, kept here as one versioned
+ * constant rather than a magic number in the cart service. Adjust deliberately in a commit.
+ */
+export const STANDARD_SHIPPING_MINOR = 800; // $8.00
+
+/**
+ * Estimated sales-tax rate applied to the merchandise subtotal, in basis points so the maths
+ * stays integer (Article VIII — no floats for money). Real jurisdiction-based tax needs a tax
+ * provider and is out of scope (Article I); this single estimate is a product decision kept
+ * here. Left at 0 until that provider lands, so the cart never invents a tax figure.
+ */
+export const TAX_RATE_BPS = 0; // 0.00%
+
 /** Cursor-page sizes. Pagination is cursor-based (Article VII). */
 export const PAGE_SIZE = {
   default: 24,

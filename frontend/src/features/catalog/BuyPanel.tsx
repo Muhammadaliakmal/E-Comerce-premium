@@ -3,17 +3,25 @@
  * description, a finish picker, a quantity stepper, and the add button carrying the LIVE line
  * total (unit price of the chosen finish × quantity, all integer minor units — Article VIII).
  * Spec rows sit on 1px hairline rules. The add button is the one accent action on the view
- * (Article III.5); wiring it to the server cart — flight arc, optimistic update, toast — is
- * Stage 9, so today it states that plainly rather than faking an add.
+ * (Article III.5); it adds the chosen variant to the server cart with the flight arc and an
+ * optimistic badge bump (Article IV/VI). The button carries the live line total but never
+ * sends it — the server recomputes every total (Article VII/VIII).
  */
 import { useState } from 'react';
 import type { ProductDetail } from '@cartflow/contracts';
 import { formatMoney } from '../../lib/money.ts';
+import { flyToBag } from '../cart/flyToBag.ts';
+import { useCartMutations } from '../cart/queries.ts';
 import { Button, Segmented, Stepper, Tag } from '../../ui/index.ts';
-import { useToast } from '../../ui/Toast.tsx';
 
-export function BuyPanel({ product }: { product: ProductDetail }): React.JSX.Element {
-  const { toast } = useToast();
+export function BuyPanel({
+  product,
+  galleryRef,
+}: {
+  product: ProductDetail;
+  galleryRef?: React.RefObject<HTMLElement | null>;
+}): React.JSX.Element {
+  const { add } = useCartMutations();
   const finishes = [...new Set(product.variants.map((variant) => variant.finish))];
   const [finish, setFinish] = useState(finishes[0] ?? '');
   const [qty, setQty] = useState(1);
@@ -24,6 +32,12 @@ export function BuyPanel({ product }: { product: ProductDetail }): React.JSX.Ele
   const available = variant?.available ?? product.available;
   const discountPct = was && was > unit ? Math.round(((was - unit) / was) * 100) : 0;
   const lineTotal = unit * qty;
+
+  function onAdd(): void {
+    if (!variant) return;
+    flyToBag(galleryRef?.current);
+    add.mutate({ input: { variantId: variant.id }, quantity: qty });
+  }
 
   return (
     <div className="cf-buy">
@@ -59,7 +73,8 @@ export function BuyPanel({ product }: { product: ProductDetail }): React.JSX.Ele
           variant="primary"
           block
           disabled={!available}
-          onClick={() => toast('Bag and checkout arrive in Stage 9.')}
+          loading={add.isPending}
+          onClick={onAdd}
         >
           {available ? `Add to bag — ${formatMoney(lineTotal, product.currency)}` : 'Sold out'}
         </Button>

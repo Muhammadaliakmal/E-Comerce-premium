@@ -5,8 +5,10 @@
  * exercising the one URL-state helper, so the catalog can read it back.
  */
 import { Moon, Search, ShoppingBag, Sun } from 'lucide-react';
+import { motion } from 'motion/react';
 import { useState, type FormEvent } from 'react';
 import { useMatches, useNavigate } from 'react-router';
+import { useCart } from '../features/cart/queries.ts';
 import { useTheme } from '../app/theme/ThemeProvider.tsx';
 import { useUIStore } from './ui-store.ts';
 
@@ -24,11 +26,10 @@ function isRouteHandle(value: unknown): value is RouteHandle {
   );
 }
 
-/** The bag item count comes from the server cart in Stage 9; the surface exists now. */
-const BAG_COUNT = 0;
-
 export function TopBar(): React.JSX.Element {
   const { theme, toggleTheme } = useTheme();
+  const cart = useCart();
+  const bagCount = cart.data?.count ?? 0;
   const openBag = useUIStore((state) => state.openBag);
   const openSearch = useUIStore((state) => state.openSearch);
   const navigate = useNavigate();
@@ -86,10 +87,27 @@ export function TopBar(): React.JSX.Element {
         )}
       </button>
 
-      <button type="button" className="cf-icon-btn" onClick={openBag} aria-label="Open bag">
+      <button
+        type="button"
+        id="cf-bag-anchor"
+        className="cf-icon-btn"
+        onClick={openBag}
+        aria-label={bagCount > 0 ? `Open bag, ${bagCount} items` : 'Open bag'}
+      >
         <ShoppingBag aria-hidden="true" strokeWidth={2} />
-        <span className="cf-bag-badge" aria-live="polite" hidden={BAG_COUNT === 0}>
-          {BAG_COUNT > 0 ? BAG_COUNT : ''}
+        <span className="cf-bag-badge" aria-live="polite" hidden={bagCount === 0}>
+          {/* Keyed on the count so each change replays the spring pop (Article V). The scale
+              animation collapses under prefers-reduced-motion via the global MotionConfig. */}
+          {bagCount > 0 ? (
+            <motion.span
+              key={bagCount}
+              initial={{ scale: 1 }}
+              animate={{ scale: [1, 1.18, 1] }}
+              transition={{ duration: 0.32 }}
+            >
+              {bagCount}
+            </motion.span>
+          ) : null}
         </span>
       </button>
     </header>

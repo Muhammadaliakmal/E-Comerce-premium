@@ -1,0 +1,146 @@
+/*
+ * Cart / bag styles. The same list renders in the bag surface (sheet ↔ pane) and the full
+ * /bag page; only the container differs (design system §3.2). Zero radius (Article III.1), every
+ * value a token (Article III.2), 1px hairlines between line cells and a 2px rule above the total
+ * (Article III.3). Only transform/opacity ever animate here (Article IV/V).
+ */
+
+.cf-cart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+/* On the full page ≥900, contents and summary sit side by side; the summary is sticky. */
+@container app (min-width: 900px) {
+  .cf-bag-page .cf-cart {
+    display: grid;
+    grid-template-columns: 1fr minmax(300px, 360px);
+    gap: var(--space-8);
+    align-items: start;
+  }
+  .cf-bag-page .cf-cart-summary {
+    position: sticky;
+    top: var(--space-6);
+  }
+}
+
+/* ---- Line rows --------------------------------------------------------- */
+.cf-cart-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cf-cart-line + .cf-cart-line {
+  border-top: 1px solid var(--cf-line);
+}
+.cf-line {
+  display: grid;
+  grid-template-columns: 76px 1fr auto;
+  gap: var(--space-4);
+  align-items: start;
+  padding: var(--space-4) 0;
+  transition: opacity var(--t-micro) var(--ease-standard);
+}
+.cf-line[aria-busy='true'] {
+  opacity: 0.6;
+}
+.cf-line-tile {
+  display: block;
+  width: 76px;
+}
+.cf-line-meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.cf-line-name {
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-heavy);
+  color: var(--cf-text);
+  text-decoration: none;
+}
+.cf-line-name:hover {
+  color: var(--color-accent-700);
+}
+.cf-line-finish {
+  font-size: var(--font-size-small);
+  color: var(--cf-muted);
+}
+.cf-line-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+.cf-line-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  background: transparent;
+  border: 0;
+  color: var(--cf-muted);
+  cursor: pointer;
+  transition: color var(--t-micro) var(--ease-standard);
+}
+.cf-line-remove:hover {
+  color: var(--color-accent-700);
+}
+.cf-line-total {
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-heavy);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---- Summary ----------------------------------------------------------- */
+.cf-cart-summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  background: var(--cf-surface);
+}
+.cf-cart-summary-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.cf-cart-summary-label {
+  color: var(--cf-muted);
+  font-size: var(--font-size-small);
+}
+.cf-cart-summary-value {
+  font-variant-numeric: tabular-nums;
+}
+.cf-cart-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-weight: var(--font-weight-black);
+}
+.cf-cart-total-value {
+  font-size: var(--font-size-h2);
+  letter-spacing: var(--letter-spacing-h2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Error state (loading uses Skeleton; empty uses EmptyState) --------- */
+.cf-cart-state {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-6) 0;
+}
+.cf-cart-state-head {
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-heavy);
+}
+.cf-cart-state-body {
+  color: var(--cf-muted);
+  max-width: 42ch;
+}

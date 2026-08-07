@@ -25,6 +25,8 @@ import { authRoutes } from './modules/auth/auth.routes.js';
 import { createAuthService } from './modules/auth/auth.service.js';
 import { catalogRoutes } from './modules/catalog/catalog.routes.js';
 import { createCatalogService } from './modules/catalog/catalog.service.js';
+import { cartRoutes } from './modules/cart/cart.routes.js';
+import { createCartService } from './modules/cart/cart.service.js';
 import { noopMailer } from './modules/auth/mailer.js';
 import type { AuthMailer } from './modules/auth/mailer.js';
 import { AppError } from './lib/app-error.js';
@@ -88,12 +90,21 @@ export function buildApp(deps: AppDeps): Express {
   app.use(guestIdentity);
   app.use(authenticate.optional());
 
-  // 6. Application routes.
-  const authService = createAuthService({ mailer: deps.mailer ?? noopMailer });
+  // 6. Application routes. Cart is built first so auth can fold a guest cart into the account
+  //    on login without the auth module depending on the cart module (injected merge seam).
+  const cartService = createCartService();
+
+  const authService = createAuthService({
+    mailer: deps.mailer ?? noopMailer,
+    mergeGuestCart: (guestId, userId) =>
+      cartService.mergeCarts(guestId, userId).then(() => undefined),
+  });
   app.use('/api/auth', authRoutes({ service: authService, redis: rateLimitRedis }));
 
   const catalogService = createCatalogService();
   app.use('/api/catalog', catalogRoutes({ service: catalogService, redis: rateLimitRedis }));
+
+  app.use('/api/cart', cartRoutes({ service: cartService, redis: deps.redis }));
 
   // 7. Fallthrough 404, then the one terminal error handler.
   app.use(notFound);

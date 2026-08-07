@@ -10,8 +10,7 @@
  */
 import { X } from 'lucide-react';
 import { useEffect, useRef, type TransitionEvent } from 'react';
-import { Link } from 'react-router';
-import { EmptyState } from '../ui/EmptyState.tsx';
+import { CartView } from '../features/cart/CartView.tsx';
 import { useUIStore } from './ui-store.ts';
 
 export function BagSurface(): React.JSX.Element {
@@ -68,21 +67,7 @@ export function BagSurface(): React.JSX.Element {
         </button>
       </div>
       <div className="cf-bag-body">
-        <EmptyState
-          headline="Your bag is empty"
-          action={
-            <Link
-              to="/"
-              onClick={closeBag}
-              className="btn btn-primary"
-              style={{ alignSelf: 'flex-start' }}
-            >
-              Browse the catalog
-            </Link>
-          }
-        >
-          Nothing here yet. Add something well made and it will show up in the bag.
-        </EmptyState>
+        <CartView onNavigate={closeBag} />
       </div>
     </dialog>
   );

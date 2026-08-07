@@ -17,6 +17,11 @@ import { createS3ObjectStore } from './lib/object-store.js';
 import { buildApp } from './app.js';
 import { createHealthQueue, createHealthWorker } from './queue/health-queue.js';
 import { createImageQueue, createImageWorker } from './queue/image-queue.js';
+import {
+  createReservationQueue,
+  createReservationWorker,
+  scheduleReservationSweep,
+} from './queue/reservation-queue.js';
 import { runMigrations } from '../migrations/runner.js';
 import { migrations } from '../migrations/index.js';
 
@@ -41,6 +46,12 @@ export async function startServer(): Promise<RunningServer> {
   const workerConnection = createBullConnection();
   const healthQueue: Queue = createHealthQueue(queueConnection);
   const healthWorker: Worker = createHealthWorker(workerConnection);
+
+  // Reservation-expiry sweep — releases holds for carts past their TTL (Article VIII.4).
+  const reservationQueue: Queue = createReservationQueue(queueConnection);
+  const reservationWorker: Worker = createReservationWorker(workerConnection);
+  await scheduleReservationSweep(reservationQueue);
+  logger.info('reservation-expiry worker started');
 
   // Image derivative worker — only when media storage is configured. Without it the
   // API still serves the catalogue (media keep their JPEG baseline).
@@ -72,6 +83,8 @@ export async function startServer(): Promise<RunningServer> {
     );
     await healthWorker.close();
     await healthQueue.close();
+    await reservationWorker.close();
+    await reservationQueue.close();
     if (imageWorker) await imageWorker.close();
     if (imageQueue) await imageQueue.close();
     await Promise.all([redis.quit(), queueConnection.quit(), workerConnection.quit()]);
