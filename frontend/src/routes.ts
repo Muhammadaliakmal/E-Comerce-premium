@@ -16,7 +16,9 @@ export default [
   ]),
 
   // Auth stands outside the shell — no rail, its own centred choreography.
-  route('login', 'routes/auth.tsx'),
+  route('login', 'routes/login.tsx'),
+  route('register', 'routes/register.tsx'),
+  route('reset', 'routes/reset.tsx'),
 
   // Dev proof surfaces from Stages 1–4, kept reachable.
   route('dev/tokens', 'routes/dev.tokens.tsx'),

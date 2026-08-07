@@ -13,18 +13,21 @@
   "dependencies": {
     "@cartflow/config": "workspace:*",
     "@cartflow/contracts": "workspace:*",
+    "@hookform/resolvers": "^3.10.0",
     "@react-router/node": "7.18.2",
     "@react-router/serve": "7.18.2",
     "@react-three/drei": "^10.7.7",
     "@react-three/fiber": "^9.7.0",
+    "isbot": "^5",
     "lucide-react": "^0.400.0",
     "motion": "^11.18.2",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "react-hook-form": "^7.84.0",
     "react-router": "7.18.2",
     "three": "^0.171.0",
-    "zustand": "^5.0.14",
-    "isbot": "^5"
+    "zod": "^3.25.76",
+    "zustand": "^5.0.14"
   },
   "devDependencies": {
     "@react-router/dev": "7.18.2",

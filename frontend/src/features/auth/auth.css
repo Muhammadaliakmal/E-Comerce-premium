@@ -1,0 +1,43 @@
+/*
+ * Auth surfaces (Stage 7) — login / register / reset forms inside the standalone frame.
+ * Copy stays flush left (Article III.4); the one accent action per view is the submit button
+ * (Article III.5), and body-size red (the error banner, the footer links) uses accent-700,
+ * never the base accent. No hard-coded colour, space, or radius.
+ */
+.cf-auth-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: 380px;
+}
+
+.cf-auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.cf-form-error {
+  border-left: 2px solid var(--cf-accent);
+  padding: var(--space-2) var(--space-3);
+  background: var(--cf-surface);
+  color: var(--color-accent-700);
+  font-size: var(--font-size-small);
+}
+
+.cf-auth-forgot {
+  font-size: var(--font-size-small);
+}
+
+.cf-auth-footer {
+  color: var(--cf-muted);
+  font-size: var(--font-size-small);
+}
+
+.cf-auth-footer a,
+.cf-auth-forgot a {
+  color: var(--color-accent-700);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

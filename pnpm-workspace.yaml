@@ -28,3 +28,9 @@ ignoredBuiltDependencies:
   - argon2
   - mongodb-memory-server
   - msgpackr-extract
+
+allowBuilds:
+  argon2: set this to true or false
+  esbuild: set this to true or false
+  mongodb-memory-server: set this to true or false
+  msgpackr-extract: set this to true or false
