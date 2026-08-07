@@ -12,6 +12,7 @@ import { createRoutesStub } from 'react-router';
 import type { AuthResult } from '@cartflow/contracts';
 import Login from '../../routes/login.tsx';
 import { useAuthStore } from './store.ts';
+import { useSessionBootstrap } from './useSessionBootstrap.ts';
 
 const { navigateSpy } = vi.hoisted(() => ({ navigateSpy: vi.fn() }));
 vi.mock('react-router', async (importOriginal) => {
@@ -109,6 +110,36 @@ describe('Login', () => {
       expect(screen.getByRole('alert')).toHaveTextContent('Email or password is incorrect.'),
     );
     expect(navigateSpy).not.toHaveBeenCalled();
+    expect(useAuthStore.getState().user).toBeNull();
+  });
+});
+
+function Bootstrapped() {
+  useSessionBootstrap();
+  return null;
+}
+
+describe('useSessionBootstrap', () => {
+  it('restores the session from the refresh cookie on mount', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify(authResult), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          }),
+      ),
+    );
+    render(<Bootstrapped />);
+    await waitFor(() => expect(useAuthStore.getState().user?.email).toBe('ada@example.com'));
+  });
+
+  it('stays signed out when there is no valid cookie', async () => {
+    const fetchSpy = vi.fn(async () => new Response(null, { status: 401 }));
+    vi.stubGlobal('fetch', fetchSpy);
+    render(<Bootstrapped />);
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalled());
     expect(useAuthStore.getState().user).toBeNull();
   });
 });

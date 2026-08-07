@@ -19,9 +19,12 @@ import {
   type LinksFunction,
   type MetaFunction,
 } from 'react-router';
+import { QueryClientProvider } from '@tanstack/react-query';
 import stylesheet from './app.css?url';
 import { THEME_INIT_SCRIPT } from './app/theme/theme-core.ts';
 import { ThemeProvider } from './app/theme/ThemeProvider.tsx';
+import { useSessionBootstrap } from './features/auth/useSessionBootstrap.ts';
+import { getQueryClient } from './lib/query.ts';
 import { MotionProvider } from './motion/MotionProvider.tsx';
 import { ToastProvider } from './ui/Toast.tsx';
 
@@ -65,14 +68,19 @@ export function Layout({ children }: { children: ReactNode }): React.JSX.Element
 }
 
 export default function Root(): React.JSX.Element {
+  // Restore any existing session from the refresh cookie once on load (client-only).
+  useSessionBootstrap();
+
   return (
-    <ThemeProvider>
-      <MotionProvider>
-        <ToastProvider>
-          <Outlet />
-        </ToastProvider>
-      </MotionProvider>
-    </ThemeProvider>
+    <QueryClientProvider client={getQueryClient()}>
+      <ThemeProvider>
+        <MotionProvider>
+          <ToastProvider>
+            <Outlet />
+          </ToastProvider>
+        </MotionProvider>
+      </ThemeProvider>
+    </QueryClientProvider>
   );
 }
 

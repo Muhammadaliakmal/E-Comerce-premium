@@ -10,65 +10,28 @@
  */
 import {
   authResultSchema,
-  errorResponseSchema,
   type AuthResult,
   type LoginInput,
   type PasswordReset,
   type PasswordResetRequest,
   type RegisterInput,
 } from '@cartflow/contracts';
+import { apiFetch, toApiError } from '../../lib/api.ts';
 
-/** Dev fallback: the API runs on :4000 (env.API_PORT). Prod sets VITE_PUBLIC_API_URL. */
-const API_BASE = import.meta.env.VITE_PUBLIC_API_URL ?? 'http://localhost:4000';
-
-/** A failed API call, carrying the envelope's stable code so callers can branch if needed. */
-export class ApiError extends Error {
-  readonly code: string;
-  readonly details?: unknown;
-  constructor(code: string, message: string, details?: unknown) {
-    super(message);
-    this.name = 'ApiError';
-    this.code = code;
-    this.details = details;
-  }
-}
+// Re-exported so auth callers keep importing the one error type from one place.
+export { ApiError } from '../../lib/api.ts';
 
 async function post(path: string, body?: unknown): Promise<Response> {
-  const init: RequestInit = { method: 'POST', credentials: 'include' };
+  const init: RequestInit = { method: 'POST' };
   if (body !== undefined) {
     init.headers = { 'content-type': 'application/json' };
     init.body = JSON.stringify(body);
   }
-  try {
-    return await fetch(`${API_BASE}/api/auth${path}`, init);
-  } catch {
-    // No response at all — network down, DNS, or CORS preflight rejected.
-    throw new ApiError(
-      'NETWORK',
-      'Could not reach the server. Check your connection and try again.',
-    );
-  }
-}
-
-/** Turn any non-2xx response into an ApiError, reading the shared error envelope when present. */
-async function toError(res: Response): Promise<ApiError> {
-  try {
-    const parsed = errorResponseSchema.safeParse(await res.json());
-    if (parsed.success) {
-      return new ApiError(
-        parsed.data.error.code,
-        parsed.data.error.message,
-        parsed.data.error.details,
-      );
-    }
-  } catch {
-    // Body was not JSON or already consumed — fall through to a generic message.
-  }
-  return new ApiError('UNKNOWN', 'Something went wrong. Please try again.');
+  return apiFetch(`/api/auth${path}`, init);
 }
 
 async function authResult(res: Response): Promise<AuthResult> {
-  if (!res.ok) throw await toError(res);
+  if (!res.ok) throw await toApiError(res);
   return authResultSchema.parse(await res.json());
 }
 
@@ -80,15 +43,30 @@ export function login(input: LoginInput): Promise<AuthResult> {
   return post('/login', input).then(authResult);
 }
 
+/**
+ * Silent session restore from the httpOnly refresh cookie. Used once on load — it must never
+ * throw or surface an error: a missing/expired cookie (or an unreachable API) simply resolves
+ * to `null`, meaning "no session", and the app renders signed out.
+ */
+export async function refresh(): Promise<AuthResult | null> {
+  try {
+    const res = await post('/refresh');
+    if (!res.ok) return null;
+    return authResultSchema.parse(await res.json());
+  } catch {
+    return null;
+  }
+}
+
 /** Always resolves on a 202 whether or not the email is registered (no account enumeration). */
 export async function requestPasswordReset(input: PasswordResetRequest): Promise<void> {
   const res = await post('/password/forgot', input);
-  if (!res.ok) throw await toError(res);
+  if (!res.ok) throw await toApiError(res);
 }
 
 export async function resetPassword(input: PasswordReset): Promise<void> {
   const res = await post('/password/reset', input);
-  if (!res.ok) throw await toError(res);
+  if (!res.ok) throw await toApiError(res);
 }
 
 /** Best-effort server logout; the caller clears the in-memory session regardless. */

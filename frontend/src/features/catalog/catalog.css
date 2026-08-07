@@ -1,0 +1,309 @@
+/*
+ * Catalog surfaces (Stage 8) — hero, stat row, filter chips, and the product grid. Layout is
+ * driven by CONTAINER queries on the shell (`@container app`), never viewport media, so the
+ * grid reflows correctly inside the shell at any width. Rules do the organising (Article III.3):
+ * a 2px rule under the hero, 1px hairlines between grid and stat cells (a 1px gap over a
+ * hairline-coloured track). No hard-coded colour, space, radius, or duration.
+ */
+.cf-catalog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  max-width: 1600px;
+  padding: var(--space-6);
+}
+@container app (min-width: 900px) {
+  .cf-catalog {
+    padding: var(--space-8);
+  }
+}
+
+.cf-catalog-hero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.cf-catalog-lead {
+  color: var(--cf-muted);
+  max-width: 60ch;
+  text-wrap: pretty;
+}
+
+/* 2px rule between major sections (Article III.3). */
+.cf-rule {
+  height: 2px;
+  background: var(--cf-line);
+}
+
+/* ---- Stat row ----------------------------------------------------------- */
+.cf-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1px;
+  background: var(--cf-hair);
+  border-block: 1px solid var(--cf-hair);
+}
+@container app (min-width: 600px) {
+  .cf-stats {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+.cf-stat {
+  background: var(--cf-bg);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.cf-stat-value {
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-black);
+  font-variant-numeric: tabular-nums;
+}
+.cf-stat-label {
+  font-size: var(--font-size-small);
+  color: var(--cf-muted);
+  text-transform: uppercase;
+  letter-spacing: var(--letter-spacing-label);
+}
+
+/* ---- Filter chips ------------------------------------------------------- */
+.cf-filters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.cf-catalog-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+.cf-filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.cf-filter-label {
+  font-size: var(--font-size-small);
+  color: var(--cf-muted);
+  text-transform: uppercase;
+  letter-spacing: var(--letter-spacing-label);
+}
+.cf-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.cf-chip-count {
+  opacity: 0.55;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Product grid ------------------------------------------------------- */
+.cf-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1px;
+  background: var(--cf-hair);
+  border: 1px solid var(--cf-hair);
+}
+@container app (min-width: 600px) {
+  .cf-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@container app (min-width: 900px) {
+  .cf-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+@container app (min-width: 1600px) {
+  .cf-grid {
+    grid-template-columns: repeat(5, 1fr);
+  }
+}
+
+/* Grid cells are the <Stagger> motion wrappers; make them flex so the card fills the row
+   height and its background covers the cell (no hairline track showing through short cards). */
+.cf-grid > * {
+  display: flex;
+  flex-direction: column;
+}
+.cf-card {
+  background: var(--cf-bg);
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  transition: transform var(--t-ui) var(--ease-standard);
+}
+.cf-card:hover {
+  transform: translateY(-4px);
+  z-index: 1;
+}
+.cf-card-link {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+  color: inherit;
+  text-decoration: none;
+}
+.cf-card-tile {
+  position: relative;
+  overflow: hidden;
+}
+.cf-card-tile-inner {
+  transition: transform var(--t-ui) var(--ease-standard);
+}
+.cf-card:hover .cf-card-tile-inner {
+  transform: scale(1.045);
+}
+.cf-card-badge {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-3);
+  z-index: 2;
+}
+/* Reveal bar — ink, not accent (Article III.5: one accent per view). Wired to add-to-bag in
+   Stage 9; today the whole card is a link to the detail view. */
+.cf-card-add {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 2;
+  padding: var(--space-3) var(--space-4);
+  background: var(--cf-text);
+  color: var(--cf-bg);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-heavy);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+  transform: translateY(100%);
+  transition: transform var(--t-ui) var(--ease-standard);
+}
+.cf-card:hover .cf-card-add,
+.cf-card-link:focus-visible .cf-card-add {
+  transform: translateY(0);
+}
+/* On touch there is no hover — the bar sits permanently on the last row. */
+@media (hover: none) {
+  .cf-card-add {
+    position: static;
+    transform: none;
+  }
+}
+.cf-card-meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-inline: var(--space-4);
+}
+.cf-card-kicker {
+  font-size: var(--font-size-label);
+  color: var(--cf-muted);
+  text-transform: uppercase;
+  letter-spacing: var(--letter-spacing-label);
+}
+.cf-card-cat {
+  font-size: var(--font-size-small);
+  color: var(--cf-muted);
+}
+.cf-card-name {
+  font-weight: var(--font-weight-bold);
+}
+.cf-card-price {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+}
+.cf-card-was {
+  color: var(--cf-muted);
+}
+
+/* Skeleton tile keeps the 4:5 box so there is no layout shift on load. */
+.cf-skel-tile {
+  aspect-ratio: 4 / 5;
+  width: 100%;
+}
+
+.cf-loadmore {
+  display: flex;
+  justify-content: center;
+  padding-top: var(--space-4);
+}
+
+/* ---- Product detail ----------------------------------------------------- */
+.cf-product {
+  display: grid;
+  gap: var(--space-6);
+  max-width: 1200px;
+  padding: var(--space-6);
+}
+@container app (min-width: 900px) {
+  .cf-product {
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-8);
+    padding: var(--space-8);
+    align-items: start;
+  }
+}
+.cf-buy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.cf-buy-price {
+  display: flex;
+  gap: var(--space-3);
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+}
+.cf-buy-now {
+  font-size: var(--font-size-price);
+  font-weight: var(--font-weight-black);
+}
+.cf-buy-was {
+  color: var(--cf-muted);
+}
+.cf-buy-desc {
+  color: var(--cf-muted);
+  max-width: 56ch;
+  text-wrap: pretty;
+}
+.cf-buy-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.cf-buy-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-top: var(--space-2);
+}
+.cf-specs {
+  margin-top: var(--space-4);
+  border-bottom: 1px solid var(--cf-hair);
+}
+.cf-spec {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--cf-hair);
+}
+.cf-spec dt {
+  color: var(--cf-muted);
+}
+.cf-spec dd {
+  text-align: right;
+}
+.cf-skel-square {
+  aspect-ratio: 1 / 1;
+  width: 100%;
+}
+.cf-product-error {
+  padding: var(--space-8) var(--space-6);
+}
