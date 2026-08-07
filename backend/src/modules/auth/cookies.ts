@@ -16,12 +16,15 @@ export const GUEST_COOKIE = 'cf_guest';
 const REFRESH_PATH = '/api/auth';
 const GUEST_MAX_AGE_MS = 180 * 24 * 60 * 60 * 1_000; // 180 days
 
+/** Include `domain` only when configured; an empty COOKIE_DOMAIN yields a host-only cookie. */
+const cookieDomain = env.COOKIE_DOMAIN ? { domain: env.COOKIE_DOMAIN } : {};
+
 export function setRefreshCookie(res: Response, value: string): void {
   res.cookie(REFRESH_COOKIE, value, {
     httpOnly: true,
     secure: isProduction,
     sameSite: 'strict',
-    domain: env.COOKIE_DOMAIN,
+    ...cookieDomain,
     path: REFRESH_PATH,
     maxAge: TOKEN_TTL.refreshSeconds * 1_000,
   });
@@ -32,7 +35,7 @@ export function clearRefreshCookie(res: Response): void {
     httpOnly: true,
     secure: isProduction,
     sameSite: 'strict',
-    domain: env.COOKIE_DOMAIN,
+    ...cookieDomain,
     path: REFRESH_PATH,
   });
 }
@@ -42,7 +45,7 @@ export function setGuestCookie(res: Response, guestId: string): void {
     httpOnly: true,
     secure: isProduction,
     sameSite: 'lax',
-    domain: env.COOKIE_DOMAIN,
+    ...cookieDomain,
     path: '/',
     maxAge: GUEST_MAX_AGE_MS,
     signed: true,

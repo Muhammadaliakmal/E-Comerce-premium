@@ -41,8 +41,13 @@ const envSchema = z.object({
   /** Secret for hashing refresh tokens and signing the guest cookie. */
   JWT_REFRESH_SECRET: z.string().min(16, 'JWT_REFRESH_SECRET must be at least 16 characters'),
 
-  /** Domain the auth cookies are scoped to. */
-  COOKIE_DOMAIN: z.string().min(1).default('localhost'),
+  /**
+   * Domain the auth cookies are scoped to. Empty means host-only — the cookie binds to whatever
+   * host served it, which is what a cross-origin/proxied deploy needs (a `Domain=localhost` on a
+   * *.vercel.app response is rejected by the browser). Set it only to share cookies across
+   * subdomains of one registrable domain. Defaults to localhost for local dev.
+   */
+  COOKIE_DOMAIN: z.string().default('localhost'),
 
   /** Explicit CORS allowlist. No wildcard in any environment. */
   CORS_ORIGINS: originList,
