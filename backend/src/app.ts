@@ -10,7 +10,7 @@
  * terminal error handler.
  */
 import express, { type Express, type RequestHandler } from 'express';
-import * as helmetNs from 'helmet';
+import helmetImport from 'helmet';
 import cors, { type CorsOptions } from 'cors';
 import cookieParser from 'cookie-parser';
 import type { Redis } from 'ioredis';
@@ -36,13 +36,13 @@ import type { AuthMailer } from './modules/auth/mailer.js';
 import { AppError } from './lib/app-error.js';
 
 /**
- * helmet ships dual `.d.mts`/`.d.cts` typings that export the middleware as a *named* default
- * (`export { helmet as default }`) with no `types` condition in its `exports`. On a clean install
- * a resolver can type the default as the (non-callable) module namespace under
- * `verbatimModuleSyntax` — it compiled locally but broke the Vercel build. Pin the real, callable
- * default with an explicit type so the call site is valid whichever type file resolves.
+ * helmet ships dual `.d.mts`/`.d.cts` typings that export the middleware as a *named* default with
+ * no `types` condition in its `exports`. On a clean install (Vercel) a resolver types the default
+ * as the non-callable module namespace, breaking the build — even though at runtime our ESM entry
+ * loads helmet's `index.mjs`, whose default IS the middleware factory. The value is correct; only
+ * the compile-time type is wrong, so force it through `unknown` (never `any`).
  */
-const helmet = (helmetNs as { default: () => RequestHandler }).default;
+const helmet = helmetImport as unknown as () => RequestHandler;
 
 export interface AppDeps {
   /** Redis client — required for the readiness probe and shared rate-limit store. */
