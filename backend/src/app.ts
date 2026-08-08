@@ -9,8 +9,8 @@
  * request id), then security, then body parsing, then routes, and finally the single
  * terminal error handler.
  */
-import express, { type Express } from 'express';
-import helmet from 'helmet';
+import express, { type Express, type RequestHandler } from 'express';
+import * as helmetNs from 'helmet';
 import cors, { type CorsOptions } from 'cors';
 import cookieParser from 'cookie-parser';
 import type { Redis } from 'ioredis';
@@ -34,6 +34,15 @@ import { createStripeGateway, type PaymentGateway } from './modules/order/paymen
 import { noopMailer } from './modules/auth/mailer.js';
 import type { AuthMailer } from './modules/auth/mailer.js';
 import { AppError } from './lib/app-error.js';
+
+/**
+ * helmet ships dual `.d.mts`/`.d.cts` typings that export the middleware as a *named* default
+ * (`export { helmet as default }`) with no `types` condition in its `exports`. On a clean install
+ * a resolver can type the default as the (non-callable) module namespace under
+ * `verbatimModuleSyntax` — it compiled locally but broke the Vercel build. Pin the real, callable
+ * default with an explicit type so the call site is valid whichever type file resolves.
+ */
+const helmet = (helmetNs as { default: () => RequestHandler }).default;
 
 export interface AppDeps {
   /** Redis client — required for the readiness probe and shared rate-limit store. */
