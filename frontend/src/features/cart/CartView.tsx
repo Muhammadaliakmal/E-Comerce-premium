@@ -12,8 +12,9 @@ import { Trash2 } from 'lucide-react';
 import { Link } from 'react-router';
 import type { CartLine } from '@cartflow/contracts';
 import { formatMoney } from '../../lib/money.ts';
-import { Button, EmptyState, Rule, Skeleton, Stepper, Tile } from '../../ui/index.ts';
+import { Button, EmptyState, Skeleton, Stepper, Tile } from '../../ui/index.ts';
 import { useCart, useCartMutations } from './queries.ts';
+import { SummaryPanel } from './SummaryPanel.tsx';
 
 /** `onNavigate` lets the bag surface close itself when a link inside it is followed. */
 export function CartView({ onNavigate }: { onNavigate?: () => void }): React.JSX.Element {
@@ -67,47 +68,19 @@ export function CartView({ onNavigate }: { onNavigate?: () => void }): React.JSX
         ))}
       </ul>
 
-      <section className="cf-cart-summary" aria-label="Order summary">
-        <SummaryRow label="Subtotal" value={formatMoney(summary.subtotalMinor, summary.currency)} />
-        <SummaryRow
-          label="Shipping"
-          value={
-            summary.shippingMinor === 0
-              ? 'Free'
-              : formatMoney(summary.shippingMinor, summary.currency)
-          }
-        />
-        {summary.taxMinor > 0 ? (
-          <SummaryRow
-            label="Estimated tax"
-            value={formatMoney(summary.taxMinor, summary.currency)}
-          />
-        ) : null}
-        <Rule major />
-        <div className="cf-cart-total">
-          <span>Total</span>
-          <span className="cf-cart-total-value">
-            {formatMoney(summary.totalMinor, summary.currency)}
-          </span>
-        </div>
-        <Link
-          to="/checkout"
-          onClick={onNavigate}
-          className="btn btn-primary btn-block"
-          style={{ marginTop: 'var(--space-4)' }}
-        >
-          Checkout
-        </Link>
-      </section>
-    </div>
-  );
-}
-
-function SummaryRow({ label, value }: { label: string; value: string }): React.JSX.Element {
-  return (
-    <div className="cf-cart-summary-row">
-      <span className="cf-cart-summary-label">{label}</span>
-      <span className="cf-cart-summary-value">{value}</span>
+      <SummaryPanel
+        summary={summary}
+        footer={
+          <Link
+            to="/checkout"
+            onClick={onNavigate}
+            className="btn btn-primary btn-block"
+            style={{ marginTop: 'var(--space-4)' }}
+          >
+            Checkout
+          </Link>
+        }
+      />
     </div>
   );
 }

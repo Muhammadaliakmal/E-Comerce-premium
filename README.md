@@ -81,9 +81,31 @@ per-resource authorisation enforced in the service layer.
 | `GET /me`                      | The current user                             |
 | `GET`/`DELETE /sessions[/:id]` | List / revoke sessions                       |
 
-Email delivery is stubbed (a no-op mailer) until Stage 10 wires React Email + Resend;
-the auth **UI** (login/register/reset screens) is frontend work, also outside this
-backend pass.
+Auth email delivery (verification / reset) is stubbed with a no-op mailer; order
+confirmation mail is wired in Stage 10 (React Email + Resend, on a BullMQ queue) and
+sends only when `RESEND_API_KEY` + `MAIL_FROM` are set, otherwise no-op.
+
+### Checkout, payments & orders (Stage 10)
+
+`/api/orders` — server-authoritative checkout for guests and signed-in customers. Order
+creation runs in one Mongo transaction: totals are recomputed from product records (a
+client price is never trusted), each line is snapshotted (immutable orders), the cart's
+stock hold is re-keyed to the order, and a Stripe PaymentIntent is created for the server
+total. `Idempotency-Key` is required, so a double-submit yields one order.
+
+| Route                      | Purpose                                         |
+| -------------------------- | ----------------------------------------------- |
+| `GET /delivery-options`    | Delivery methods (Standard / Express)           |
+| `POST /` (Idempotency-Key) | Create the pending order + PaymentIntent        |
+| `GET /:id`                 | Read an order (owner-only, enforced in service) |
+| `POST /webhook`            | Stripe webhook — signature-verified, idempotent |
+
+The webhook reconciles payment → order: success ships the hold and queues the confirmation
+email; failure releases the hold. Configure `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`
+(both required for a live checkout — otherwise checkout returns 503), `TAX_RATE_BPS`, and
+the web client's `VITE_PUBLIC_STRIPE_PUBLISHABLE_KEY`. The checkout **UI** (address →
+delivery → payment with the embedded Stripe Payment Element, and the order-confirmation
+page) ships in the same stage.
 
 ## Repository layout
 

@@ -12,6 +12,7 @@ export default [
     route('product/:slug', 'routes/product.tsx'),
     route('bag', 'routes/bag.tsx'),
     route('checkout', 'routes/checkout.tsx'),
+    route('order/:id', 'routes/order.$id.tsx'),
     route('account', 'routes/account.tsx'),
   ]),
 
