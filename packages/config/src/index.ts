@@ -20,12 +20,43 @@ export const FREE_SHIPPING_THRESHOLD_MINOR = 8000; // $80.00
 export const STANDARD_SHIPPING_MINOR = 800; // $8.00
 
 /**
- * Estimated sales-tax rate applied to the merchandise subtotal, in basis points so the maths
- * stays integer (Article VIII — no floats for money). Real jurisdiction-based tax needs a tax
- * provider and is out of scope (Article I); this single estimate is a product decision kept
- * here. Left at 0 until that provider lands, so the cart never invents a tax figure.
+ * Delivery methods offered at checkout (Stage 10). The plan names "delivery options as
+ * full-width rows" but not their labels, prices, or estimates — a product decision, kept here
+ * as one versioned constant rather than magic numbers in the order service. `standard` honours
+ * the free-shipping-over-$80 rule; `express` is a flat charge always applied. The cart summary,
+ * shown before a method is chosen, uses `standard`. Adjust deliberately in a dedicated commit.
  */
-export const TAX_RATE_BPS = 0; // 0.00%
+export interface DeliveryOption {
+  /** Stable id sent in the checkout body and snapshotted onto the order. */
+  id: string;
+  label: string;
+  /** Plain-language delivery estimate. */
+  estimate: string;
+  /** Flat charge before the free-shipping rule, minor units. */
+  priceMinor: number;
+  /** Whether this method is free once the subtotal clears FREE_SHIPPING_THRESHOLD_MINOR. */
+  freeOverThreshold: boolean;
+}
+
+export const DELIVERY_OPTIONS: readonly DeliveryOption[] = [
+  {
+    id: 'standard',
+    label: 'Standard',
+    estimate: '3–5 business days',
+    priceMinor: STANDARD_SHIPPING_MINOR,
+    freeOverThreshold: true,
+  },
+  {
+    id: 'express',
+    label: 'Express',
+    estimate: '1–2 business days',
+    priceMinor: 1_500, // $15.00 — product decision, adjust deliberately.
+    freeOverThreshold: false,
+  },
+] as const;
+
+/** The delivery method assumed by the cart summary before checkout selects one. */
+export const DEFAULT_DELIVERY_OPTION_ID = 'standard';
 
 /** Cursor-page sizes. Pagination is cursor-based (Article VII). */
 export const PAGE_SIZE = {
@@ -36,6 +67,13 @@ export const PAGE_SIZE = {
 
 /** Reservation time-to-live before a BullMQ job releases held stock (Article VIII). */
 export const RESERVATION_TTL_SECONDS = 15 * 60; // 15 minutes
+
+/**
+ * How long a placed-but-unpaid order holds its stock before a sweep cancels it and returns the
+ * units (Article VIII.4 — reservations expire). Covers an abandoned payment where no webhook
+ * ever arrives; the failed-payment webhook releases immediately, well inside this window.
+ */
+export const PENDING_ORDER_TTL_SECONDS = 60 * 60; // 1 hour
 
 /**
  * Catalog price-band facets (Stage 8). A band matches `minMinor <= price < maxMinor`;

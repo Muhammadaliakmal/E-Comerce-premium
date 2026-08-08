@@ -102,19 +102,32 @@ export interface LineView {
   media: MediaDoc | null;
 }
 
-/** Load the current variant, product, and lead image for each cart line (for the cart view). */
-export async function loadLineViews(variantIds: Types.ObjectId[]): Promise<Map<string, LineView>> {
-  const variants = await Variant.find({ _id: { $in: variantIds } }).exec();
+/**
+ * Load the current variant, product, and lead image for each cart line (for the cart view, and to
+ * snapshot an order line). Pass the `session` to read inside a transaction — the order service
+ * snapshots prices under the same session that re-keys the stock hold.
+ */
+export async function loadLineViews(
+  variantIds: Types.ObjectId[],
+  session?: ClientSession,
+): Promise<Map<string, LineView>> {
+  const variants = await Variant.find({ _id: { $in: variantIds } })
+    .session(session ?? null)
+    .exec();
   const productIds = [...new Set(variants.map((variant) => variant.productId.toString()))].map(
     (id) => new Types.ObjectId(id),
   );
-  const products = await Product.find({ _id: { $in: productIds } }).exec();
+  const products = await Product.find({ _id: { $in: productIds } })
+    .session(session ?? null)
+    .exec();
   const productById = new Map(products.map((product) => [product._id.toString(), product]));
 
   const leadMediaIds = products
     .map((product) => product.media[0])
     .filter((id): id is Types.ObjectId => id !== undefined);
-  const media = await Media.find({ _id: { $in: leadMediaIds } }).exec();
+  const media = await Media.find({ _id: { $in: leadMediaIds } })
+    .session(session ?? null)
+    .exec();
   const mediaById = new Map(media.map((item) => [item._id.toString(), item]));
 
   const views = new Map<string, LineView>();

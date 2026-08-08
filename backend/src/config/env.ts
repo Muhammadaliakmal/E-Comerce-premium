@@ -58,6 +58,31 @@ const envSchema = z.object({
   /** Pino log level. */
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 
+  /**
+   * Estimated sales-tax rate in basis points, applied to the merchandise subtotal (Article VIII —
+   * integer maths, no floats). A single flat rate; real jurisdiction-based tax needs a provider
+   * and is out of scope (Article I). Per-environment, so it lives here rather than in shared
+   * config. Defaults to 0 so a store never invents a tax figure until one is configured.
+   */
+  TAX_RATE_BPS: z.coerce.number().int().min(0).max(10_000).default(0),
+
+  /** Public base URL of the storefront — email links and payment return URLs resolve against it. */
+  APP_URL: z.string().url().default('http://localhost:5173'),
+
+  // ---- Payments (Stripe) --------------------------------------------------
+  // Optional as a group: the API boots and its tests run without keys (the order service takes
+  // an injected PaymentGateway, and tests inject a fake). A live checkout requires a complete
+  // config, enforced at the edge via `stripeConfig()` — the same fail-fast pattern as S3.
+  STRIPE_SECRET_KEY: z.string().min(1).optional(),
+  STRIPE_WEBHOOK_SECRET: z.string().min(1).optional(),
+
+  // ---- Transactional mail (Resend) ----------------------------------------
+  // Optional as a group. Without it, outbound mail falls back to the no-op mailer (nothing is
+  // sent, nothing is logged — Article IX). `mailConfig()` returns null until fully configured.
+  RESEND_API_KEY: z.string().min(1).optional(),
+  // A from-address; accepts a bare address or a "Name <address>" form, so it is not `.email()`.
+  MAIL_FROM: z.string().min(1).optional(),
+
   // ---- Media storage (S3-compatible) --------------------------------------
   // Optional as a group: the API and catalog reads boot without it. The image
   // derivative worker requires a complete config and refuses to run otherwise
@@ -138,4 +163,32 @@ export function s3Config(): S3Config | null {
     forcePathStyle: env.S3_FORCE_PATH_STYLE,
     ...(env.S3_ENDPOINT ? { endpoint: env.S3_ENDPOINT } : {}),
   };
+}
+
+/** A complete Stripe configuration. */
+export interface StripeConfig {
+  secretKey: string;
+  webhookSecret: string;
+}
+
+/**
+ * The Stripe config if both the secret key and webhook secret are present, else `null`. The
+ * order service treats `null` as "payments not configured" and refuses to create a live order,
+ * rather than the whole process failing to boot without keys.
+ */
+export function stripeConfig(): StripeConfig | null {
+  if (!env.STRIPE_SECRET_KEY || !env.STRIPE_WEBHOOK_SECRET) return null;
+  return { secretKey: env.STRIPE_SECRET_KEY, webhookSecret: env.STRIPE_WEBHOOK_SECRET };
+}
+
+/** A complete transactional-mail configuration. */
+export interface MailConfig {
+  apiKey: string;
+  from: string;
+}
+
+/** The Resend config if both the API key and the from-address are present, else `null`. */
+export function mailConfig(): MailConfig | null {
+  if (!env.RESEND_API_KEY || !env.MAIL_FROM) return null;
+  return { apiKey: env.RESEND_API_KEY, from: env.MAIL_FROM };
 }

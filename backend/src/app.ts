@@ -14,7 +14,7 @@ import helmet from 'helmet';
 import cors, { type CorsOptions } from 'cors';
 import cookieParser from 'cookie-parser';
 import type { Redis } from 'ioredis';
-import { env } from './config/env.js';
+import { env, stripeConfig } from './config/env.js';
 import { requestContext } from './middleware/request-context.js';
 import { createRateLimiter } from './middleware/rate-limit.js';
 import { guestIdentity } from './middleware/guest-identity.js';
@@ -27,6 +27,10 @@ import { catalogRoutes } from './modules/catalog/catalog.routes.js';
 import { createCatalogService } from './modules/catalog/catalog.service.js';
 import { cartRoutes } from './modules/cart/cart.routes.js';
 import { createCartService } from './modules/cart/cart.service.js';
+import { orderRoutes } from './modules/order/order.routes.js';
+import { createOrderService } from './modules/order/order.service.js';
+import { orderWebhookHandler } from './modules/order/order.controller.js';
+import { createStripeGateway, type PaymentGateway } from './modules/order/payment.gateway.js';
 import { noopMailer } from './modules/auth/mailer.js';
 import type { AuthMailer } from './modules/auth/mailer.js';
 import { AppError } from './lib/app-error.js';
@@ -36,6 +40,14 @@ export interface AppDeps {
   redis: Redis;
   /** Outbound auth mail. Defaults to a no-op until delivery lands in Stage 10. */
   mailer?: AuthMailer;
+  /**
+   * Payment gateway override. Tests inject a fake; omit in production to build the Stripe gateway
+   * from config (null when unconfigured, so checkout answers 503 rather than failing to boot).
+   * Pass `null` explicitly to force the unconfigured path.
+   */
+  paymentGateway?: PaymentGateway | null;
+  /** Notified with an order id after payment is reconciled — wired to enqueue the confirmation mail. */
+  onOrderPaid?: (orderId: string) => Promise<void>;
 }
 
 /** CORS restricted to the explicit allowlist. Same-origin/server calls (no Origin) pass. */
@@ -63,9 +75,29 @@ export function buildApp(deps: AppDeps): Express {
   // 1. Correlation + request logging.
   app.use(requestContext);
 
-  // 2. Security headers, CORS allowlist, body size cap, cookie parsing (Article IX).
+  // 2. Security headers, CORS allowlist (Article IX).
   app.use(helmet());
   app.use(cors(corsOptions()));
+
+  // Payments + orders. The gateway is injected in tests; otherwise built from Stripe config.
+  const stripe = stripeConfig();
+  const paymentGateway =
+    deps.paymentGateway !== undefined
+      ? deps.paymentGateway
+      : stripe
+        ? createStripeGateway(stripe)
+        : null;
+  const orderService = createOrderService({
+    gateway: paymentGateway,
+    ...(deps.onOrderPaid ? { onOrderPaid: deps.onOrderPaid } : {}),
+  });
+
+  // The Stripe webhook is mounted here, before the JSON parser, so its handler receives the raw
+  // request bytes the signature is computed over (Article IX). It carries no idempotency
+  // middleware — reconciliation is idempotent by Stripe event.id inside the service.
+  app.post('/api/orders/webhook', express.raw({ type: '*/*' }), orderWebhookHandler(orderService));
+
+  // Body size cap + cookie parsing for every other route (Article IX).
   app.use(express.json({ limit: env.BODY_LIMIT }));
   app.use(cookieParser(env.JWT_REFRESH_SECRET));
 
@@ -105,6 +137,8 @@ export function buildApp(deps: AppDeps): Express {
   app.use('/api/catalog', catalogRoutes({ service: catalogService, redis: rateLimitRedis }));
 
   app.use('/api/cart', cartRoutes({ service: cartService, redis: deps.redis }));
+
+  app.use('/api/orders', orderRoutes({ service: orderService, redis: deps.redis }));
 
   // 7. Fallthrough 404, then the one terminal error handler.
   app.use(notFound);

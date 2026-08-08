@@ -8,5 +8,6 @@
  */
 import type { Migration } from './types.js';
 import catalogIndexes from './0001-catalog-indexes.js';
+import orderIndexes from './0002-order-indexes.js';
 
-export const migrations: Migration[] = [catalogIndexes];
+export const migrations: Migration[] = [catalogIndexes, orderIndexes];

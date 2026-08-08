@@ -332,3 +332,113 @@ export const cartSchema = z.object({
   count: z.number().int().nonnegative(),
 });
 export type Cart = z.infer<typeof cartSchema>;
+
+// ---------------------------------------------------------------------------
+// Checkout & orders (Stage 10). The amount is ALWAYS server-computed (Article VII):
+// the client sends an address and a delivery choice, never a price. Order lines
+// snapshot price, title, and options at order time and never change afterwards
+// (Article VIII.3). Checkout is open to guests and signed-in customers alike.
+// ---------------------------------------------------------------------------
+
+/** A shipping method offered at checkout. Prices are integer minor units (Article VIII.1). */
+export const deliveryOptionSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  /** Plain-language delivery estimate, e.g. "3–5 business days". */
+  estimate: z.string(),
+  /** Flat charge for this method before any free-shipping rule, minor units. */
+  priceMinor: z.number().int().nonnegative(),
+});
+export type DeliveryOption = z.infer<typeof deliveryOptionSchema>;
+
+/** A postal shipping address. Reused by the API edge and the React Hook Form resolver. */
+export const shippingAddressSchema = z.object({
+  name: z.string().trim().min(1, 'Enter the recipient’s name.').max(120),
+  line1: z.string().trim().min(1, 'Enter the street address.').max(160),
+  line2: z.string().trim().max(160).optional().default(''),
+  city: z.string().trim().min(1, 'Enter the city.').max(80),
+  region: z.string().trim().min(1, 'Enter the state or region.').max(80),
+  postalCode: z.string().trim().min(1, 'Enter the postal code.').max(20),
+  /** ISO 3166-1 alpha-2 country code, upper-cased. */
+  country: z.string().trim().toUpperCase().length(2, 'Enter a 2-letter country code.'),
+});
+export type ShippingAddress = z.infer<typeof shippingAddressSchema>;
+
+/**
+ * The checkout request body. It carries no money and no line prices — the server recomputes
+ * every figure from its own cart and product records (Article VII). `email` is where the order
+ * confirmation goes and is what links a guest order to an account that later registers it.
+ */
+export const checkoutInputSchema = z.object({
+  email: emailSchema,
+  shippingAddress: shippingAddressSchema,
+  deliveryOptionId: z.string().min(1, 'Choose a delivery method.'),
+});
+export type CheckoutInput = z.infer<typeof checkoutInputSchema>;
+
+export const orderStatusSchema = z.enum(['pending_payment', 'paid', 'payment_failed', 'cancelled']);
+export type OrderStatus = z.infer<typeof orderStatusSchema>;
+
+/** A snapshotted product image on an order line — the responsive sources, no live media id. */
+export const orderLineImageSchema = z.object({
+  alt: z.string(),
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+  sources: mediaSchema.shape.sources,
+});
+export type OrderLineImage = z.infer<typeof orderLineImageSchema>;
+
+/**
+ * One ordered line, snapshotted at order time. Every field is a copy — a later product edit or
+ * price change never rewrites a placed order (Article VIII.3). Money is integer minor units.
+ */
+export const orderLineSchema = z.object({
+  productId: z.string(),
+  variantId: z.string(),
+  slug: z.string(),
+  name: z.string(),
+  finish: z.string(),
+  size: z.string().nullable(),
+  sku: z.string(),
+  image: orderLineImageSchema.nullable(),
+  unitPriceMinor: z.number().int().nonnegative(),
+  quantity: z.number().int().positive(),
+  lineTotalMinor: z.number().int().nonnegative(),
+});
+export type OrderLine = z.infer<typeof orderLineSchema>;
+
+/** A placed order as the client is allowed to see it. Reuses the cart summary shape (Article II). */
+export const orderSchema = z.object({
+  id: z.string(),
+  /** Human-friendly reference shown on the confirmation page and in the email. */
+  number: z.string(),
+  status: orderStatusSchema,
+  email: z.string(),
+  lines: z.array(orderLineSchema),
+  summary: cartSummarySchema,
+  shippingAddress: shippingAddressSchema,
+  /** Snapshot of the delivery method chosen at checkout. */
+  delivery: deliveryOptionSchema,
+  createdAt: z.string(),
+});
+export type Order = z.infer<typeof orderSchema>;
+
+/**
+ * The create-order response: the pending order plus the Stripe PaymentIntent client secret the
+ * embedded Payment Element confirms against. The order exists in `pending_payment` until the
+ * signed webhook reconciles the payment (Article IX).
+ */
+export const createOrderResponseSchema = z.object({
+  order: orderSchema,
+  clientSecret: z.string(),
+});
+export type CreateOrderResponse = z.infer<typeof createOrderResponseSchema>;
+
+export const orderIdParamSchema = z.object({ id: z.string().min(1) });
+export type OrderIdParam = z.infer<typeof orderIdParamSchema>;
+
+/** The delivery methods offered at checkout, for the options list. */
+export const deliveryOptionsResponseSchema = z.object({
+  options: z.array(deliveryOptionSchema),
+});
+export type DeliveryOptionsResponse = z.infer<typeof deliveryOptionsResponseSchema>;

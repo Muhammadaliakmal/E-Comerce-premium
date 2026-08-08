@@ -9,14 +9,16 @@
 import { createServer, type Server } from 'node:http';
 import mongoose from 'mongoose';
 import type { Queue, Worker } from 'bullmq';
-import { env, s3Config } from './config/env.js';
+import { env, mailConfig, s3Config } from './config/env.js';
 import { logger } from './lib/logger.js';
 import { createRedis, createBullConnection } from './lib/redis.js';
 import { connectMongo, disconnectMongo } from './lib/mongoose.js';
 import { createS3ObjectStore } from './lib/object-store.js';
 import { buildApp } from './app.js';
+import { createResendGateway, noopMailGateway } from './modules/mail/mail.gateway.js';
 import { createHealthQueue, createHealthWorker } from './queue/health-queue.js';
 import { createImageQueue, createImageWorker } from './queue/image-queue.js';
+import { createMailQueue, createMailWorker, enqueueOrderConfirmation } from './queue/mail-queue.js';
 import {
   createReservationQueue,
   createReservationWorker,
@@ -47,11 +49,20 @@ export async function startServer(): Promise<RunningServer> {
   const healthQueue: Queue = createHealthQueue(queueConnection);
   const healthWorker: Worker = createHealthWorker(workerConnection);
 
-  // Reservation-expiry sweep — releases holds for carts past their TTL (Article VIII.4).
+  // Reservation-expiry sweep — releases holds for carts past their TTL and cancels unpaid orders
+  // past their hold TTL (Article VIII.4).
   const reservationQueue: Queue = createReservationQueue(queueConnection);
   const reservationWorker: Worker = createReservationWorker(workerConnection);
   await scheduleReservationSweep(reservationQueue);
   logger.info('reservation-expiry worker started');
+
+  // Transactional mail — the order webhook enqueues confirmations here. Without a Resend config
+  // the worker still drains the queue but sends nothing (no-op gateway), so nothing is logged.
+  const mail = mailConfig();
+  const mailGateway = mail ? createResendGateway(mail) : noopMailGateway;
+  const mailQueue = createMailQueue(queueConnection);
+  const mailWorker = createMailWorker(workerConnection, { gateway: mailGateway });
+  logger.info({ configured: Boolean(mail) }, 'mail worker started');
 
   // Image derivative worker — only when media storage is configured. Without it the
   // API still serves the catalogue (media keep their JPEG baseline).
@@ -67,8 +78,11 @@ export async function startServer(): Promise<RunningServer> {
     logger.warn('S3 not configured; image derivative worker is disabled');
   }
 
-  // 3. HTTP.
-  const app = buildApp({ redis });
+  // 3. HTTP. The order webhook enqueues the confirmation email after a payment is reconciled.
+  const app = buildApp({
+    redis,
+    onOrderPaid: (orderId) => enqueueOrderConfirmation(mailQueue, orderId),
+  });
   const server = createServer(app);
   await new Promise<void>((resolve) => server.listen(env.API_PORT, resolve));
   logger.info({ port: env.API_PORT, env: env.NODE_ENV }, 'api listening');
@@ -85,6 +99,8 @@ export async function startServer(): Promise<RunningServer> {
     await healthQueue.close();
     await reservationWorker.close();
     await reservationQueue.close();
+    await mailWorker.close();
+    await mailQueue.close();
     if (imageWorker) await imageWorker.close();
     if (imageQueue) await imageQueue.close();
     await Promise.all([redis.quit(), queueConnection.quit(), workerConnection.quit()]);

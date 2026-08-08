@@ -10,22 +10,16 @@
  * never read (Article VII). Money stays integer minor units end to end (Article VIII.1).
  */
 import mongoose, { type ClientSession, type Types } from 'mongoose';
-import {
-  CURRENCY,
-  FREE_SHIPPING_THRESHOLD_MINOR,
-  RESERVATION_TTL_SECONDS,
-  STANDARD_SHIPPING_MINOR,
-  TAX_RATE_BPS,
-} from '@cartflow/config';
+import { RESERVATION_TTL_SECONDS } from '@cartflow/config';
 import {
   cartSchema,
   type AddToCart,
   type Cart,
   type CartLine,
-  type CartSummary,
   type Media as MediaContract,
 } from '@cartflow/contracts';
 import { AppError } from '../../lib/app-error.js';
+import { summarize } from '../../lib/pricing.js';
 import type { MediaDoc } from '../catalog/catalog.model.js';
 import type { CartLineSub } from './cart.model.js';
 import * as repo from './cart.repository.js';
@@ -46,22 +40,6 @@ function toMedia(media: MediaDoc): MediaContract {
     width: media.width,
     height: media.height,
     sources: media.sources,
-  };
-}
-
-function summarize(subtotalMinor: number): CartSummary {
-  const shippingMinor =
-    subtotalMinor === 0 || subtotalMinor >= FREE_SHIPPING_THRESHOLD_MINOR
-      ? 0
-      : STANDARD_SHIPPING_MINOR;
-  const taxMinor = Math.round((subtotalMinor * TAX_RATE_BPS) / 10_000);
-  return {
-    currency: CURRENCY,
-    subtotalMinor,
-    shippingMinor,
-    taxMinor,
-    totalMinor: subtotalMinor + shippingMinor + taxMinor,
-    freeShippingThresholdMinor: FREE_SHIPPING_THRESHOLD_MINOR,
   };
 }
 
